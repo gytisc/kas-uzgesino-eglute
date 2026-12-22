@@ -277,10 +277,10 @@ def play_by_keyboard(p, base):
     check(p.js("document.activeElement.id") == "greet", "klaviatūra: finale fokusas ant sveikinimo")
     p.tab_to("#rays")
     p.key("ArrowRight")
-    check(p.js("document.getElementById('repeatOut').textContent") == "7", "klaviatūra: kartojimų skaičius seka spindulius")
+    check("kartoti 7 kartus" in " ".join(p.js("flakeCode.innerText").split()), "klaviatūra: kartojama tiek, kiek spindulių")
     check(p.js("document.getElementById('raysOut').textContent") == "7", "klaviatūra: spinduliai keičiami rodyklėmis")
     check("≈ 51,4°" in p.js("document.getElementById('flakeCode').innerText"), "7 spinduliai: kampas suapvalintas su ≈")
-    for target, shown in (("repeat", "8"), ("pairs", "4 poros"), ("branch", "ilgos"), ("width", "stora")):
+    for target, shown in (("pairs", "4 poros"), ("branch", "ilgos"), ("width", "stora")):
         p.tab_to("#" + target)
         p.key("ArrowRight")
         check(p.js(f"document.getElementById('{target}Out').textContent") == shown, f"klaviatūra: „{target}“ keičiamas rodyklėmis ({shown})")
@@ -425,7 +425,7 @@ def card_and_share(p, base):
 
 
 def snowflake(p, base):
-    """Snaigės algoritmas: linijos storis, šakų skaičius, kartojimų skaičius."""
+    """Snaigės algoritmas: spinduliai, linijos storis, šakų skaičius ir ilgis."""
     tag = "snaigė telefone" if p.touch else "snaigė kompiuteryje"
     p.open(base)
     p.tap("#onlyGreeting")
@@ -443,22 +443,13 @@ def snowflake(p, base):
     ends = """(rays => { const c = copy(); return [...Array(rays).keys()].filter(i => { const a = i * 2 * Math.PI / rays;
       return c.getImageData(280 + Math.sin(a) * 233, 280 - Math.cos(a) * 233, 1, 1).data[3] > 128; }); })"""
     code = lambda: " ".join(p.js("flakeCode.innerText").split())
-    check(p.js(ends + "(6)") == [0, 1, 2, 3, 4, 5] and "snaigė pilna" in p.js("flakeNote.textContent"), f"{tag}: pradžioje pilna, 6 spinduliai")
-
-    put(repeat=2)
-    check(p.js(ends + "(6)") == [0, 1], f"{tag}: kartojant 2 kartus nupiešti 2 spinduliai iš 6")
-    check(p.js("flakeNote.textContent") == "Kartojama 2 kartus iš 6, todėl snaigė nebaigta.", f"{tag}: „{p.js('flakeNote.textContent')}“")
-    check("kartoti 2 kartus" in code() and "360° / 6 = 60°" in code(), f"{tag}: algoritme 2 kartai, kampas nepakito")
     p.js("flakeTitle.scrollIntoView({block: 'start', behavior: 'instant'})")
-    p.shot(f"snaige-{'telefone' if p.touch else 'kompiuteryje'}-nebaigta")
-    put(rays=8)
-    check(p.js("repeatOut.textContent") == "2" and p.js(ends + "(8)") == [0, 1], f"{tag}: ranka pasirinktas kartojimas nepersirašo")
-    full = put(repeat=8) or p.js(ink)
-    put(repeat=11)
-    check(p.js(ink) == full and "jau po 8 kartų" in p.js("flakeNote.textContent"), f"{tag}: kartojant per daug snaigė ta pati ir paaiškinta")
-    put(repeat=8)
-    put(rays=6)
-    check(p.js("repeatOut.textContent") == "6", f"{tag}: sulyginus kartojimas vėl seka spindulius")
+    p.shot(f"snaige-{'telefone' if p.touch else 'kompiuteryje'}")
+    check(p.js("document.querySelectorAll('.controls input[type=range]').length") == 4, f"{tag}: keturi slankikliai, kartojimų atskirai rinktis nereikia")
+    for rays, angle in ((5, "72"), (12, "30"), (6, "60")):
+        put(rays=rays)
+        check(p.js(ends + f"({rays})") == list(range(rays)), f"{tag}: nupiešti visi {rays} spinduliai")
+        check(f"kartoti {rays} kart" in code() and f"360° / {rays} = {angle}°" in code(), f"{tag}: algoritme kartojama {rays} k., kampas {angle}°")
 
     for key, low, high in (("width", 1, 5), ("pairs", 1, 6), ("branch", 1, 5)):
         put(**{key: low})

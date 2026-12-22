@@ -101,9 +101,8 @@
 
     toDesk: "Kurti snaigę ir atviruką",
     flakeTitle: "Sukurk savo snaigę",
-    flakeLabel: "Tavo snaigė. Nupiešta spindulių: {n} iš {rays}. Šakų porų ant spindulio: {pairs}. Šakelės {branch}. Linija {width}. Spalva {color}.",
+    flakeLabel: "Tavo snaigė. Spindulių: {rays}. Šakų porų ant spindulio: {pairs}. Šakelės {branch}. Linija {width}. Spalva {color}.",
     rays: "Spinduliai",
-    repeatTimes: "Kiek kartų kartoti",
     pairs: "Šakos ant spindulio",
     pairsForms: ["pora", "poros", "porų"],
     branch: "Šakelių ilgis",
@@ -122,9 +121,6 @@
     drawRay: "nupiešti spindulį, šakų porų",
     turnBy: "pasukti",
     formula: "Posūkio kampas =\u00a0360°\u00a0/\u00a0spindulių skaičius",
-    flakeFull: "Kartojama tiek, kiek yra spindulių, todėl snaigė pilna.",
-    flakePart: "Kartojama {n} {times} iš {rays}, todėl snaigė nebaigta.",
-    flakeExtra: "Snaigė pilna jau po {rays} kartų. Toliau spinduliai gula ant viršaus.",
 
     cardTitle: "Tavo atvirukas",
     cardAlt: "Atvirukas: šviečianti eglutė, tavo snaigė ir sveikinimas „Gražių Kalėdų!“",

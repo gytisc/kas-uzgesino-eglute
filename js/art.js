@@ -257,11 +257,10 @@
   /* Linijos storis (1–5) snaigės spindulio dalimis. */
   var WIDTHS = [0.015, 0.028, 0.045, 0.06, 0.075];
 
-  /* flake: { rays, repeat, pairs, branch, width, color }.
-     Snaigę piešia ciklas: repeat kartų nupiešti spindulį ir pasukti 360 / rays laipsnių.
-     Apsukus visą ratą spinduliai gultų ant jau nupieštų, todėl antrą kartą jų nebepiešiame. */
+  /* flake: { rays, pairs, branch, width, color }.
+     Snaigę piešia ciklas: rays kartų nupiešti spindulį ir pasukti 360 / rays laipsnių. */
   E.drawFlake = function (ctx, flake, x, y, r, upTo) {
-    var count = Math.min(upTo === undefined ? flake.repeat : upTo, flake.rays);
+    var count = upTo === undefined ? flake.rays : upTo;
     var angle = E.turnAngle(flake.rays) * Math.PI / 180;
     ctx.save();
     ctx.translate(x, y);

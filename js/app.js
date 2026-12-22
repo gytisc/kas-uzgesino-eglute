@@ -433,15 +433,12 @@
   }
 
   /* ---------- Snaigė ---------- */
-  var flake = { rays: 6, repeat: 6, pairs: 3, branch: 3, width: 3, color: T.colors[0].hex, colorName: T.colors[0].name };
-  var repeatFollows = true; // kol žaidėjas nepakeitė, kartojama tiek, kiek spindulių
+  var flake = { rays: 6, pairs: 3, branch: 3, width: 3, color: T.colors[0].hex, colorName: T.colors[0].name };
   var flakeTimer = null;
 
   function showFlakeValues() {
     var names = { branch: T.branchNames[flake.branch - 1], width: T.widthNames[flake.width - 1] };
     $("raysOut").textContent = flake.rays;
-    $("repeat").value = flake.repeat;
-    $("repeatOut").textContent = flake.repeat;
     $("pairsOut").textContent = flake.pairs + " " + E.plural(flake.pairs, T.pairsForms[0], T.pairsForms[1], T.pairsForms[2]);
     $("pairs").setAttribute("aria-valuetext", $("pairsOut").textContent);
     ["branch", "width"].forEach(function (id) {
@@ -449,13 +446,8 @@
       $(id).setAttribute("aria-valuetext", names[id]);
     });
     $("colorOut").textContent = flake.colorName;
-    $("flakeNote").textContent = E.fill(
-      flake.repeat < flake.rays ? T.flakePart : flake.repeat > flake.rays ? T.flakeExtra : T.flakeFull,
-      { n: flake.repeat, times: timesWord(flake.repeat), rays: flake.rays }
-    );
     $("flake").setAttribute("aria-label", E.fill(T.flakeLabel, {
-      n: Math.min(flake.repeat, flake.rays), rays: flake.rays, pairs: flake.pairs,
-      branch: names.branch, width: names.width, color: flake.colorName
+      rays: flake.rays, pairs: flake.pairs, branch: names.branch, width: names.width, color: flake.colorName
     }));
   }
 
@@ -470,8 +462,8 @@
       return node;
     }
     var head = make("div", "head", T.repeat);
-    head.appendChild(make("span", "num", flake.repeat));
-    head.appendChild(make("span", "", timesWord(flake.repeat)));
+    head.appendChild(make("span", "num", flake.rays));
+    head.appendChild(make("span", "", timesWord(flake.rays)));
     var badge = make("span", "badge");
     head.appendChild(badge);
     var body = make("div", "body");
@@ -496,14 +488,14 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       E.drawFlake(ctx, flake, canvas.width / 2, canvas.height / 2, canvas.width * 0.42, count);
     }
-    if (!animate || calm.matches) return paint(flake.repeat);
+    if (!animate || calm.matches) return paint(flake.rays);
     var n = 0;
     badge.classList.add("show");
     function tick() {
       n++;
       paint(n);
-      badge.textContent = E.fill(T.turn, { n: n, total: flake.repeat });
-      if (n >= flake.repeat) {
+      badge.textContent = E.fill(T.turn, { n: n, total: flake.rays });
+      if (n >= flake.rays) {
         clearInterval(flakeTimer);
         flakeTimer = setTimeout(function () { badge.classList.remove("show"); }, 700);
       }
@@ -617,7 +609,7 @@
       title: T.title, story: T.story, play: T.play, onlyGreeting: T.onlyGreeting,
       tabBlocks: T.blocks, tabPython: T.python, hint: T.hint, skip: T.skip,
       greet2: T.greeting.wish, headline: T.greeting.headline, greetFrom: T.greeting.from,
-      toDesk: T.toDesk, flakeTitle: T.flakeTitle, raysLabel: T.rays, repeatLabel: T.repeatTimes, pairsLabel: T.pairs, branchLabel: T.branch, widthLabel: T.width, colorLabel: T.color, formula: T.formula,
+      toDesk: T.toDesk, flakeTitle: T.flakeTitle, raysLabel: T.rays, pairsLabel: T.pairs, branchLabel: T.branch, widthLabel: T.width, colorLabel: T.color, formula: T.formula,
       cardTitle: T.cardTitle, nameLabel: T.name, nameNote: T.nameNote, save: T.save, share: T.share, more: T.more, again: T.again
     };
     for (var id in map) $(id).textContent = map[id];
@@ -655,12 +647,10 @@
   }
 
   function setupFlake() {
-    ["rays", "repeat", "pairs", "branch", "width"].forEach(function (id) {
+    ["rays", "pairs", "branch", "width"].forEach(function (id) {
       $(id).value = flake[id];
       $(id).addEventListener("input", function () {
         flake[id] = Number(this.value);
-        if (id === "rays" && repeatFollows) flake.repeat = flake.rays;
-        if (id === "repeat") repeatFollows = flake.repeat === flake.rays;
         flakeChanged();
       });
       $(id).addEventListener("change", flurry);
