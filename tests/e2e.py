@@ -277,8 +277,13 @@ def play_by_keyboard(p, base):
     check(p.js("document.activeElement.id") == "greet", "klaviatūra: finale fokusas ant sveikinimo")
     p.tab_to("#rays")
     p.key("ArrowRight")
+    check(p.js("document.getElementById('repeatOut').textContent") == "7", "klaviatūra: kartojimų skaičius seka spindulius")
     check(p.js("document.getElementById('raysOut').textContent") == "7", "klaviatūra: spinduliai keičiami rodyklėmis")
     check("≈ 51,4°" in p.js("document.getElementById('flakeCode').innerText"), "7 spinduliai: kampas suapvalintas su ≈")
+    for target, shown in (("repeat", "8"), ("pairs", "4 poros"), ("branch", "ilgos"), ("width", "stora")):
+        p.tab_to("#" + target)
+        p.key("ArrowRight")
+        check(p.js(f"document.getElementById('{target}Out').textContent") == shown, f"klaviatūra: „{target}“ keičiamas rodyklėmis ({shown})")
     p.tab_to('input[type="radio"]')
     p.key("ArrowRight")
     check(p.js("document.getElementById('colorOut').textContent") == "geltona", "klaviatūra: spalva keičiama rodyklėmis")
@@ -417,6 +422,76 @@ def card_and_share(p, base):
     p.tap("#share")
     check(p.js("!shareUrl.hidden && shareUrl.value") == base, "jei kopijuoti neleidžiama, nuoroda parodoma lauke")
     check(p.js("document.cookie === '' && localStorage.length === 0 && sessionStorage.length === 0"), "slapukų ir saugomų duomenų nėra")
+
+
+def snowflake(p, base):
+    """Snaigės algoritmas: linijos storis, šakų skaičius, kartojimų skaičius."""
+    tag = "snaigė telefone" if p.touch else "snaigė kompiuteryje"
+    p.open(base)
+    p.tap("#onlyGreeting")
+    p.wait(LIT + " === 12")
+
+    def put(**values):
+        for key, value in values.items():
+            p.js(f"{key}.value = {value}; {key}.dispatchEvent(new Event('input', {{bubbles: true}}))")
+        time.sleep(1.3)  # piešimo animacija, daugiausia 12 kartų po 90 ms
+
+    # Kiek nupiešta taškų ir kurių spindulių galai matomi (skaitoma iš kopijos, kad žaidimo drobė liktų nepaliesta)
+    p.js("""window.copy = () => { const c = document.createElement('canvas'); c.width = c.height = 560;
+      const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(flake, 0, 0); return x; }; 0""")
+    ink = """(() => { const d = copy().getImageData(0, 0, 560, 560).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 128; return n; })()"""
+    ends = """(rays => { const c = copy(); return [...Array(rays).keys()].filter(i => { const a = i * 2 * Math.PI / rays;
+      return c.getImageData(280 + Math.sin(a) * 233, 280 - Math.cos(a) * 233, 1, 1).data[3] > 128; }); })"""
+    code = lambda: " ".join(p.js("flakeCode.innerText").split())
+    check(p.js(ends + "(6)") == [0, 1, 2, 3, 4, 5] and "snaigė pilna" in p.js("flakeNote.textContent"), f"{tag}: pradžioje pilna, 6 spinduliai")
+
+    put(repeat=2)
+    check(p.js(ends + "(6)") == [0, 1], f"{tag}: kartojant 2 kartus nupiešti 2 spinduliai iš 6")
+    check(p.js("flakeNote.textContent") == "Kartojama 2 kartus iš 6, todėl snaigė nebaigta.", f"{tag}: „{p.js('flakeNote.textContent')}“")
+    check("kartoti 2 kartus" in code() and "360° / 6 = 60°" in code(), f"{tag}: algoritme 2 kartai, kampas nepakito")
+    p.js("flakeTitle.scrollIntoView({block: 'start', behavior: 'instant'})")
+    p.shot(f"snaige-{'telefone' if p.touch else 'kompiuteryje'}-nebaigta")
+    put(rays=8)
+    check(p.js("repeatOut.textContent") == "2" and p.js(ends + "(8)") == [0, 1], f"{tag}: ranka pasirinktas kartojimas nepersirašo")
+    full = put(repeat=8) or p.js(ink)
+    put(repeat=11)
+    check(p.js(ink) == full and "jau po 8 kartų" in p.js("flakeNote.textContent"), f"{tag}: kartojant per daug snaigė ta pati ir paaiškinta")
+    put(repeat=8)
+    put(rays=6)
+    check(p.js("repeatOut.textContent") == "6", f"{tag}: sulyginus kartojimas vėl seka spindulius")
+
+    for key, low, high in (("width", 1, 5), ("pairs", 1, 6), ("branch", 1, 5)):
+        put(**{key: low})
+        small = p.js(ink)
+        put(**{key: high})
+        check(p.js(ink) > small * 1.15, f"{tag}: didinant „{key}“ snaigė tankėja ({small} → {p.js(ink)})")
+    edge = """(() => { const c = copy(); return [[0, 0, 560, 1], [0, 559, 560, 1], [0, 0, 1, 560], [559, 0, 1, 560]].every(r => c.getImageData(...r).data.every(v => v === 0)); })()"""
+    check(p.js(edge), f"{tag}: didžiausia snaigė neapkirpta")
+    check("linijos storis labai stora" in code() and "šakų porų 6" in code(), f"{tag}: algoritmas atnaujintas – {code()}")
+    p.shot(f"snaige-{'telefone' if p.touch else 'kompiuteryje'}-tanki")
+    before = p.js("cardImg.src")
+    put(width=2)
+    time.sleep(0.5)
+    check(p.js("cardImg.src") != before, f"{tag}: atvirukas perpieštas")
+    check(p.js(CONTRAST) == [] and p.js(SMALL) == [], f"{tag}: kontrastas AA, valdikliai bent 44×44 {p.js(CONTRAST) + p.js(SMALL) or ''}")
+    if p.touch:
+        p.js("width.scrollIntoView({block: 'end', behavior: 'instant'})")
+        time.sleep(0.2)
+        seen = "(() => { const r = flake.getBoundingClientRect(), w = width.getBoundingClientRect(); return r.top >= 0 && r.bottom < w.top && r.height > 150; })()"
+        check(p.js(seen), f"{tag}: keičiant storį snaigė lieka matoma")
+        p.shot("snaige-telefone-slankikliai")
+        for w, h in ((320, 568), (390, 844), (768, 1024), (740, 360), (568, 320)):
+            p.size(w, h, True)
+            time.sleep(0.2)
+            check(p.js("document.documentElement.scrollWidth <= innerWidth") and p.js(SMALL) == [], f"{tag}: {w}×{h} telpa, mygtukai bent 44×44 {p.js(SMALL) or ''}")
+            p.js("width.scrollIntoView({block: 'end', behavior: 'instant'})")
+            check(p.js("(r => r.top >= 0 && r.bottom <= innerHeight)(flake.getBoundingClientRect())"), f"{tag}: {w}×{h} snaigė matoma keičiant storį")
+            p.shot(f"snaige-{w}x{h}")
+        p.size(360, 640, True)
+        p.js("formula.scrollIntoView({block: 'end', behavior: 'instant'})")
+        time.sleep(0.2)
+        check(p.js("flake.getBoundingClientRect().bottom <= flakeCode.getBoundingClientRect().top"), f"{tag}: kartu matoma snaigė ir visas algoritmas")
+        p.shot("snaige-telefone-algoritmas")
 
 
 def sound_and_calm(p, base):
@@ -592,6 +667,8 @@ PARTS = {
     "python": (PHONE, [play_in_python]),
     "python-klaviatura": (DESKTOP, [play_in_python, python_hint]),
     "praleidimas": (PHONE, [skipping]),
+    "snaige": (PHONE, [snowflake]),
+    "snaige-kompiuteryje": (DESKTOP, [snowflake]),
     "atvirukas": (PHONE, [card_and_share, sound_and_calm]),
     "kita": (PHONE, [unit, python_view, in_iframe, logo_file, missing_extras, without_server]),
     "dydziai": (PHONE, [screen_sizes]),

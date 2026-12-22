@@ -240,32 +240,36 @@
 
   /* ---------- Snaigė (canvas) ---------- */
   /* Vienas spindulys, nupieštas į viršų nuo centro. */
-  function drawRay(ctx, r, branch) {
-    var len = 0.12 + branch * 0.075;
+  function drawRay(ctx, r, flake) {
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(0, -r);
-    [0.36, 0.6, 0.82].forEach(function (f, i) {
-      var size = r * len * (1 - i * 0.2);
-      var bx = size * Math.sin(Math.PI / 3.6), by = size * Math.cos(Math.PI / 3.6);
-      ctx.moveTo(-bx, -r * f - by);
-      ctx.lineTo(0, -r * f);
-      ctx.lineTo(bx, -r * f - by);
+    E.branchPairs(flake.pairs, flake.branch).forEach(function (pair) {
+      var y = -r * pair.at;
+      var bx = r * pair.size * Math.sin(Math.PI / 3.6), by = r * pair.size * Math.cos(Math.PI / 3.6);
+      ctx.moveTo(-bx, y - by);
+      ctx.lineTo(0, y);
+      ctx.lineTo(bx, y - by);
     });
     ctx.stroke();
   }
 
-  /* Snaigę piešia ciklas: nupiešti spindulį, pasukti 360 / spindulių skaičius. */
+  /* Linijos storis (1–5) snaigės spindulio dalimis. */
+  var WIDTHS = [0.015, 0.028, 0.045, 0.06, 0.075];
+
+  /* flake: { rays, repeat, pairs, branch, width, color }.
+     Snaigę piešia ciklas: repeat kartų nupiešti spindulį ir pasukti 360 / rays laipsnių.
+     Apsukus visą ratą spinduliai gultų ant jau nupieštų, todėl antrą kartą jų nebepiešiame. */
   E.drawFlake = function (ctx, flake, x, y, r, upTo) {
-    var count = upTo === undefined ? flake.rays : upTo;
+    var count = Math.min(upTo === undefined ? flake.repeat : upTo, flake.rays);
     var angle = E.turnAngle(flake.rays) * Math.PI / 180;
     ctx.save();
     ctx.translate(x, y);
     ctx.strokeStyle = flake.color;
-    ctx.lineWidth = Math.max(r * 0.045, 1);
+    ctx.lineWidth = Math.max(r * WIDTHS[flake.width - 1], 1);
     ctx.lineCap = ctx.lineJoin = "round";
     for (var i = 0; i < count; i++) {
-      drawRay(ctx, r, flake.branch);
+      drawRay(ctx, r, flake);
       ctx.rotate(angle);
     }
     ctx.restore();

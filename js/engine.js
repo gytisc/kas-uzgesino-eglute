@@ -148,6 +148,17 @@
   /* Snaigės posūkio kampas laipsniais. */
   E.turnAngle = function (rays) { return 360 / rays; };
 
+  /* Šakų poros ant vieno spindulio: at – vieta (0 – centras, 1 – galas), size – ilgis spindulio dalimis.
+     length – šakelių ilgis nuo 1 iki 5. Arčiau galo šakelės trumpėja. */
+  E.branchPairs = function (count, length) {
+    var list = [], first = 0.48 - 0.04 * count, last = 0.79 + 0.01 * count;
+    for (var i = 0; i < count; i++) {
+      var part = count > 1 ? i / (count - 1) : 0;
+      list.push({ at: count > 1 ? first + (last - first) * part : 0.6, size: (0.12 + length * 0.075) * (1 - 0.4 * part) });
+    }
+    return list;
+  };
+
   /* Daiktavardžio forma po skaičiaus: 1 kartą, 2 kartus, 10 kartų. */
   E.plural = function (n, one, few, many) {
     var tens = n % 100;

@@ -60,10 +60,9 @@
     var ctx = canvas.getContext("2d");
     E.drawNight(ctx, W, 960, [560, 110, 1040, 690]);
 
-    var small = { rays: options.flake.rays, branch: options.flake.branch, color: options.flake.color };
     ctx.globalAlpha = 0.5;
     [[90, 120, 34], [500, 90, 24], [1010, 770, 32], [650, 755, 28], [70, 560, 26], [545, 300, 20]].forEach(function (p) {
-      E.drawFlake(ctx, small, p[0], p[1], p[2]);
+      E.drawFlake(ctx, options.flake, p[0], p[1], p[2]);
     });
     ctx.globalAlpha = 1;
 

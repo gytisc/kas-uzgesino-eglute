@@ -134,6 +134,19 @@
     equal([1, 2, 4, 5, 10, 11, 12, 21].map(function (n) { return E.plural(n, "kartą", "kartus", "kartų"); }),
       ["kartą", "kartus", "kartus", "kartus", "kartų", "kartų", "kartų", "kartą"]);
   });
+  test("snaigės šakų poros: skaičius, vieta ir ilgis", function () {
+    [1, 2, 3, 4, 5, 6].forEach(function (count) {
+      [1, 3, 5].forEach(function (length) {
+        var pairs = E.branchPairs(count, length);
+        equal(pairs.length, count);
+        pairs.forEach(function (pair, i) {
+          equal(pair.at > 0.2 && pair.at < 0.9 && pair.size > 0.1, true);
+          if (i) equal(pair.at > pairs[i - 1].at && pair.size < pairs[i - 1].size, true);
+        });
+      });
+    });
+    equal(E.branchPairs(3, 5)[0].size > E.branchPairs(3, 1)[0].size, true);
+  });
 
   var failed = results.filter(function (r) { return !r.ok; });
   results.forEach(function (r) {

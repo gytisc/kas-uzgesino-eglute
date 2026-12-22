@@ -83,15 +83,27 @@
       <div class="desk">
         <section class="flake" aria-labelledby="flakeTitle">
           <h2 id="flakeTitle" tabindex="-1"></h2>
-          <canvas id="flake" width="560" height="560" role="img"></canvas>
+          <div class="stage"><canvas id="flake" width="560" height="560" role="img"></canvas></div>
           <div class="controls">
             <div class="ctl">
               <label for="rays" id="raysLabel"></label><output id="raysOut" for="rays"></output>
               <input type="range" id="rays" min="5" max="12" step="1">
             </div>
             <div class="ctl">
+              <label for="repeat" id="repeatLabel"></label><output id="repeatOut" for="repeat"></output>
+              <input type="range" id="repeat" min="1" max="12" step="1">
+            </div>
+            <div class="ctl">
+              <label for="pairs" id="pairsLabel"></label><output id="pairsOut" for="pairs"></output>
+              <input type="range" id="pairs" min="1" max="6" step="1">
+            </div>
+            <div class="ctl">
               <label for="branch" id="branchLabel"></label><output id="branchOut" for="branch"></output>
               <input type="range" id="branch" min="1" max="5" step="1">
+            </div>
+            <div class="ctl">
+              <label for="width" id="widthLabel"></label><output id="widthOut" for="width"></output>
+              <input type="range" id="width" min="1" max="5" step="1">
             </div>
             <fieldset class="ctl">
               <legend><span id="colorLabel"></span></legend><output id="colorOut"></output>
@@ -99,8 +111,9 @@
             </fieldset>
           </div>
           <div class="flake-code">
-            <div class="loop mini" id="flakeCode"></div>
+            <div class="mini" id="flakeCode"></div>
             <p id="formula"></p>
+            <p id="flakeNote" role="status"></p>
           </div>
         </section>
 

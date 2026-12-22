@@ -433,52 +433,77 @@
   }
 
   /* ---------- Snaigė ---------- */
-  var flake = { rays: 6, branch: 3, color: T.colors[0].hex, colorName: T.colors[0].name };
+  var flake = { rays: 6, repeat: 6, pairs: 3, branch: 3, width: 3, color: T.colors[0].hex, colorName: T.colors[0].name };
+  var repeatFollows = true; // kol žaidėjas nepakeitė, kartojama tiek, kiek spindulių
   var flakeTimer = null;
+
+  function showFlakeValues() {
+    var names = { branch: T.branchNames[flake.branch - 1], width: T.widthNames[flake.width - 1] };
+    $("raysOut").textContent = flake.rays;
+    $("repeat").value = flake.repeat;
+    $("repeatOut").textContent = flake.repeat;
+    $("pairsOut").textContent = flake.pairs + " " + E.plural(flake.pairs, T.pairsForms[0], T.pairsForms[1], T.pairsForms[2]);
+    $("pairs").setAttribute("aria-valuetext", $("pairsOut").textContent);
+    ["branch", "width"].forEach(function (id) {
+      $(id + "Out").textContent = names[id];
+      $(id).setAttribute("aria-valuetext", names[id]);
+    });
+    $("colorOut").textContent = flake.colorName;
+    $("flakeNote").textContent = E.fill(
+      flake.repeat < flake.rays ? T.flakePart : flake.repeat > flake.rays ? T.flakeExtra : T.flakeFull,
+      { n: flake.repeat, times: timesWord(flake.repeat), rays: flake.rays }
+    );
+    $("flake").setAttribute("aria-label", E.fill(T.flakeLabel, {
+      n: Math.min(flake.repeat, flake.rays), rays: flake.rays, pairs: flake.pairs,
+      branch: names.branch, width: names.width, color: flake.colorName
+    }));
+  }
+
+  /* Tas pats algoritmas blokais: linijos storis, tada ciklas. Grąžina ciklo skaitiklį. */
+  function showFlakeCode() {
+    var angle = E.turnAngle(flake.rays);
+    var exact = Math.round(angle * 10) === angle * 10;
+    var shown = String(Math.round(angle * 10) / 10).replace(".", ",");
+    function cmd(text, value) {
+      var node = make("div", "cmd", text);
+      node.appendChild(make("span", "num", value));
+      return node;
+    }
+    var head = make("div", "head", T.repeat);
+    head.appendChild(make("span", "num", flake.repeat));
+    head.appendChild(make("span", "", timesWord(flake.repeat)));
+    var badge = make("span", "badge");
+    head.appendChild(badge);
+    var body = make("div", "body");
+    body.appendChild(cmd(T.drawRay, flake.pairs));
+    body.appendChild(cmd(T.turnBy, "360° / " + flake.rays + (exact ? " = " : " ≈ ") + shown + "°"));
+    var loop = make("div", "loop");
+    loop.appendChild(head);
+    loop.appendChild(body);
+    $("flakeCode").textContent = "";
+    $("flakeCode").appendChild(cmd(T.setWidth, T.widthNames[flake.width - 1]));
+    $("flakeCode").appendChild(loop);
+    return badge;
+  }
 
   function drawFlake(animate) {
     var canvas = $("flake");
     var ctx = canvas.getContext("2d");
-    var angle = E.turnAngle(flake.rays);
-    var exact = Math.round(angle * 10) === angle * 10;
-    var shown = String(Math.round(angle * 10) / 10).replace(".", ",");
-
-    $("raysOut").textContent = flake.rays;
-    $("branchOut").textContent = T.branchNames[flake.branch - 1];
-    $("branch").setAttribute("aria-valuetext", T.branchNames[flake.branch - 1]);
-    $("colorOut").textContent = flake.colorName;
-    canvas.setAttribute("aria-label", E.fill(T.flakeLabel, {
-      n: flake.rays, rays: E.plural(flake.rays, T.raysForms[0], T.raysForms[1], T.raysForms[2]), color: flake.colorName
-    }));
-
-    var code = $("flakeCode");
-    code.textContent = "";
-    var head = make("div", "head", T.repeat);
-    head.appendChild(make("span", "num", flake.rays));
-    head.appendChild(make("span", "", timesWord(flake.rays)));
-    var badge = make("span", "badge");
-    head.appendChild(badge);
-    var body = make("div", "body");
-    body.appendChild(make("div", "cmd", T.drawRay));
-    var turn = make("div", "cmd", T.turnBy);
-    turn.appendChild(make("span", "num", "360° / " + flake.rays + (exact ? " = " : " ≈ ") + shown + "°"));
-    body.appendChild(turn);
-    code.appendChild(head);
-    code.appendChild(body);
-
+    showFlakeValues();
+    var badge = showFlakeCode();
     clearInterval(flakeTimer);
     function paint(count) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       E.drawFlake(ctx, flake, canvas.width / 2, canvas.height / 2, canvas.width * 0.42, count);
     }
-    if (!animate || calm.matches) return paint(flake.rays);
+    if (!animate || calm.matches) return paint(flake.repeat);
     var n = 0;
     badge.classList.add("show");
     function tick() {
       n++;
       paint(n);
-      badge.textContent = E.fill(T.turn, { n: n, total: flake.rays });
-      if (n >= flake.rays) {
+      badge.textContent = E.fill(T.turn, { n: n, total: flake.repeat });
+      if (n >= flake.repeat) {
         clearInterval(flakeTimer);
         flakeTimer = setTimeout(function () { badge.classList.remove("show"); }, 700);
       }
@@ -494,7 +519,7 @@
     if (calm.matches || !E.scatter) return;
     var c = document.createElement("canvas");
     c.width = c.height = 96;
-    E.drawFlake(c.getContext("2d"), { rays: flake.rays, branch: flake.branch, color: flake.color }, 48, 48, 44);
+    E.drawFlake(c.getContext("2d"), flake, 48, 48, 42);
     var src = c.toDataURL();
     E.scatter(12, 11 + flake.rays * 7 + flake.branch).forEach(function (p, i) {
       var img = new Image();
@@ -592,7 +617,7 @@
       title: T.title, story: T.story, play: T.play, onlyGreeting: T.onlyGreeting,
       tabBlocks: T.blocks, tabPython: T.python, hint: T.hint, skip: T.skip,
       greet2: T.greeting.wish, headline: T.greeting.headline, greetFrom: T.greeting.from,
-      toDesk: T.toDesk, flakeTitle: T.flakeTitle, raysLabel: T.rays, branchLabel: T.branch, colorLabel: T.color, formula: T.formula,
+      toDesk: T.toDesk, flakeTitle: T.flakeTitle, raysLabel: T.rays, repeatLabel: T.repeatTimes, pairsLabel: T.pairs, branchLabel: T.branch, widthLabel: T.width, colorLabel: T.color, formula: T.formula,
       cardTitle: T.cardTitle, nameLabel: T.name, nameNote: T.nameNote, save: T.save, share: T.share, more: T.more, again: T.again
     };
     for (var id in map) $(id).textContent = map[id];
@@ -630,11 +655,16 @@
   }
 
   function setupFlake() {
-    $("rays").value = flake.rays;
-    $("branch").value = flake.branch;
-    $("rays").addEventListener("input", function () { flake.rays = Number(this.value); flakeChanged(); });
-    $("branch").addEventListener("input", function () { flake.branch = Number(this.value); flakeChanged(); });
-    ["rays", "branch"].forEach(function (id) { $(id).addEventListener("change", flurry); });
+    ["rays", "repeat", "pairs", "branch", "width"].forEach(function (id) {
+      $(id).value = flake[id];
+      $(id).addEventListener("input", function () {
+        flake[id] = Number(this.value);
+        if (id === "rays" && repeatFollows) flake.repeat = flake.rays;
+        if (id === "repeat") repeatFollows = flake.repeat === flake.rays;
+        flakeChanged();
+      });
+      $(id).addEventListener("change", flurry);
+    });
     T.colors.forEach(function (color, i) {
       var label = make("label");
       var input = make("input");
