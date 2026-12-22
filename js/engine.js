@@ -21,6 +21,7 @@
     for (var key in block) next[key] = block[key];
     if (block.edit && edits && edits[block.id] !== undefined) next[block.edit] = edits[block.id];
     if (block.body) next.body = E.applyEdits(block.body, edits);
+    if (block.other) next.other = E.applyEdits(block.other, edits);
     return next;
   }
 
@@ -32,7 +33,7 @@
   /* Visi blokai iš eilės, įskaitant įdėtus. */
   E.flatten = function (program) {
     return program.reduce(function (all, block) {
-      return all.concat([block], block.body ? E.flatten(block.body) : []);
+      return all.concat([block], block.body ? E.flatten(block.body) : [], block.other ? E.flatten(block.other) : []);
     }, []);
   };
 
@@ -41,12 +42,19 @@
     var y = level.start.y;
     var lamps = level.lamps.map(function (lamp) { return !!lamp.on; });
     var steps = [];
+    var endless = false;
 
     function lampAt(px, py) {
       for (var i = 0; i < level.lamps.length; i++) {
         if (level.lamps[i].x === px && level.lamps[i].y === py) return i;
       }
       return -1;
+    }
+
+    /* Ar sąlyga teisinga čia, kur stovi robotas. Tuščiame langelyje niekas nedega. */
+    function holds(cond) {
+      var at = lampAt(x, y);
+      return (at >= 0 && lamps[at]) === (cond === "on");
     }
 
     function record(kind, block, loops, extra) {
@@ -60,7 +68,7 @@
 
     function exec(blocks, loops) {
       for (var i = 0; i < blocks.length; i++) {
-        if (steps.length >= STEP_LIMIT) return;
+        if (endless || steps.length >= STEP_LIMIT) return;
         var block = blocks[i];
 
         if (block.type === "move") {
@@ -84,15 +92,31 @@
           if (target >= 0) lamps[target] = !lamps[target];
           record("toggle", block, loops, { changed: target });
         } else if (block.type === "if") {
-          var at = lampAt(x, y);
-          var value = at >= 0 && lamps[at] === (block.cond === "on");
+          var value = holds(block.cond);
           record("check", block, loops, { value: value });
           if (value) exec(block.body, loops);
+          else if (block.other) exec(block.other, loops);
         } else if (block.type === "repeat") {
           for (var n = 1; n <= block.times; n++) {
             exec(block.body, loops.concat([{ id: block.id, turn: n, total: block.times }]));
           }
+        } else if (block.type === "while") {
+          repeatWhile(block, loops);
         }
+      }
+    }
+
+    /* Jei tikrinant sąlygą trečią kartą viskas lygiai taip pat (vieta ir lemputės), ciklas tikrai begalinis. */
+    function repeatWhile(block, loops) {
+      var seen = {};
+      for (var turn = 1; !endless && steps.length < STEP_LIMIT; turn++) {
+        var value = holds(block.cond);
+        record("check", block, loops, { value: value });
+        if (!value) return;
+        var now = [x, y].concat(lamps).join();
+        seen[now] = (seen[now] || 0) + 1;
+        if (seen[now] === 3) { endless = true; return; }
+        exec(block.body, loops.concat([{ id: block.id, turn: turn, total: null }]));
       }
     }
 
@@ -101,7 +125,7 @@
     var lit = lamps.filter(Boolean).length;
     return {
       steps: steps, lamps: lamps, robot: { x: x, y: y },
-      lit: lit, total: lamps.length, won: lit === lamps.length
+      lit: lit, total: lamps.length, won: !endless && lit === lamps.length, endless: endless
     };
   };
 
@@ -126,13 +150,14 @@
 
   /* Ta pati programa Python kalba. Kiekviena eilutė: before + value + after.
      edit – bloko savybė, kurią žaidėjas gali keisti (tada value yra keičiama vieta). */
-  E.toPython = function (program, depth) {
+  E.toPython = function (program, depth, loops) {
     var pad = new Array((depth || 0) + 1).join("    ");
     return program.reduce(function (lines, block) {
       var parts =
         block.type === "move" ? ["eik(", E.pythonValue("dir", block.dir), ")"] :
-        block.type === "repeat" ? ["for i in range(", E.pythonValue("times", block.times), "):"] :
+        block.type === "repeat" ? ["for " + "ijk"[loops || 0] + " in range(", E.pythonValue("times", block.times), "):"] :
         block.type === "if" ? ["if ", E.pythonValue("cond", block.cond), ":"] :
+        block.type === "while" ? ["while ", E.pythonValue("cond", block.cond), ":"] :
         ["perjunk()", "", ""];
       return lines.concat(
         [{
@@ -140,7 +165,9 @@
           before: pad + parts[0], value: parts[1], after: parts[2],
           text: pad + parts.join("")
         }],
-        block.body ? E.toPython(block.body, (depth || 0) + 1) : []
+        block.body ? E.toPython(block.body, (depth || 0) + 1, (loops || 0) + (block.type === "repeat" ? 1 : 0)) : [],
+        block.other ? [{ blockId: block.id + "-kitaip", edit: null, before: pad + "else:", value: "", after: "", text: pad + "else:" }] : [],
+        block.other ? E.toPython(block.other, (depth || 0) + 1, loops) : []
       );
     }, []);
   };

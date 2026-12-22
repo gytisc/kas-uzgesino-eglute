@@ -173,6 +173,10 @@ CONTRAST = """(() => { const lum = c => { const [r, g, b] = c.map(v => (v /= 255
     let bg = [27, 66, 112]; for (let e = n; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (e.id !== 'app' && e !== document.body && e !== document.documentElement && (c.length < 4 || c[3] === 1)) { bg = c; break; } }
     const a = lum(rgb(getComputedStyle(n).color).slice(0, 3)), b = lum(bg.slice(0, 3)), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
     if (k < 4.5) bad.push([walk.currentNode.data.trim(), k.toFixed(2)]); } return bad; })()"""
+# Viskas telpa be slinkimo, o debesėlis, skirtukai, programa ir mygtukas neužlipa vienas ant kito
+FITS = """(() => { const b = n => n.getBoundingClientRect(), c = b(code), inside = [...code.querySelectorAll('.loop, .cond, .slot, .cmd, .seq, .py')].filter(n => !n.closest('.picker')).every(n => b(n).top >= c.top - 2 && b(n).bottom <= c.bottom + 2 && b(n).right <= c.right + 2);
+  return inside && b(say).top >= 0 && b(say).bottom <= b(tabBlocks).top + 1 && b(tabBlocks).bottom <= c.top + 1 && c.bottom <= b(run).top + 1 && b(run).bottom <= innerHeight + 1
+    && document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight; })()"""
 SAY = "document.getElementById('say').innerText"
 LIT = "document.querySelectorAll('#tree .bulb.on').length"
 
@@ -184,9 +188,9 @@ def play_by_pointer(p, base, tag):
     check(p.js("document.documentElement.scrollHeight <= innerHeight"), f"{tag}: pradžia telpa be slinkimo")
     check(p.js(CONTRAST) == [], f"{tag}: pradžios teksto kontrastas AA {p.js(CONTRAST) or ''}")
     p.tap("#play")
-    fixes = [("z4", "up", "1 iš 3", 3, "Tai seka: komandų tvarka svarbi."),
+    fixes = [("z4", "up", "1 iš 3", 3, "Tai seka: robotas komandas vykdo iš eilės, po vieną."),
              ("c1", "4", "2 iš 4", 7, "Tai ciklas: trumpas kodas, daug darbo."),
-             ("s3", "off", "0 iš 4", 11, "Tai sąlyga: programa pati nusprendžia, ką daryti.")]
+             ("s3", "off", "užgesino visas lemputes", 11, "Tai sąlyga: jei atsakymas „taip“, komanda vykdoma.")]
     for i, (block, value, bad, lit, learned) in enumerate(fixes):
         n = i + 1
         time.sleep(0.5)
@@ -198,7 +202,10 @@ def play_by_pointer(p, base, tag):
         p.shot(f"{tag}-lygis{n}-b-vykdoma")
         p.wait(READY)
         check(bad in p.js(SAY), f"{tag}: {n} lygis su klaida – „{p.js(SAY)}“")
-        check(p.js(LIT) == [0, 3, 9][i], f"{tag}: po nesėkmės lemputės grįžta į pradinę būseną")
+        time.sleep(0.6)
+        shown = p.js("document.querySelectorAll('#field .lamp.on').length")
+        check(shown == [1, 2, 0][i] and p.js(LIT) == [1, 5, 7][i], f"{tag}: po nesėkmės lauke ir eglutėje lieka tai, ką sako Bitas ({shown})")
+        p.shot(f"{tag}-lygis{n}-b-rezultatas")
         p.tap("#tabPython")
         before = p.js("document.querySelector('.py').innerText")
         time.sleep(0.1)
@@ -208,6 +215,7 @@ def play_by_pointer(p, base, tag):
         check(p.js(CONTRAST) == [], f"{tag}: {n} lygio teksto kontrastas AA {p.js(CONTRAST) or ''}")
         p.tap(f"[data-edit={block}]")
         time.sleep(0.2)
+        check(p.js(LIT) == [0, 3, 9][i] and p.js("document.querySelector('#field svg').getAttribute('aria-label')").startswith("Laukas 5 × 5. Robotas: 1 stulpelis"), f"{tag}: palietus bloką robotas ir lemputės grįžta į pradžią")
         p.shot(f"{tag}-lygis{n}-d-pasirinkimas")
         check(p.js(SMALL) == [], f"{tag}: {n} lygio pasirinkimai bent 44×44")
         check(p.js("(r => r.left >= 0 && r.right <= innerWidth && r.top >= 0)(document.querySelector('.picker').getBoundingClientRect())"), f"{tag}: pasirinkimai ekrane")
@@ -354,6 +362,73 @@ def python_hint(p, base):
         p.wait(READY)
     p.tap("#hint")
     check(p.js("!!document.querySelector('.py [data-edit=z4].wink')") and "4 žingsnį" in p.js(SAY), "užuomina Python rodinyje parodo 4 eilutę")
+
+
+def coder_path(p, base):
+    """Kelias „Jau programuoju“: telefone pakaitom Python ir blokai, kompiuteryje vien klaviatūra."""
+    tag = "Jau programuoju telefone" if p.touch else "Jau programuoju klaviatūra"
+    p.open(base)
+    if p.touch:
+        p.tap("#playCoder")
+    else:
+        p.tab_to("#playCoder")
+        p.key("Enter")
+    check(p.js("!!document.querySelector('.py')"), f"{tag}: pradedama Python rodinyje")
+    steps = (("d2", "2", "Uždegta 1 iš 4", "Tai ciklas cikle", ["ArrowRight"], 1, 4), ("k4", "up", "sukasi be galo", "Tai ciklas „kol“", ["ArrowRight"], 1, 7),
+             ("j2", "on", "užgesino degančią lemputę", "Tai „jei… kitaip“", ["ArrowLeft"], 1, 11))
+    for n, (block, value, bad, learned, arrows, shown, lit) in enumerate(steps, 1):
+        for view in ("tabBlocks", "tabPython"):
+            p.js(f"{view}.click()")
+            check(p.js(FITS), f"{tag}: {n} lygis telpa ({view})")
+            check(p.js(CONTRAST) == [] and p.js(SMALL.replace("'button, a, input'", "'button:not(.py-slot), a, input'")) == [], f"{tag}: {n} lygio kontrastas ir mygtukai ({view}) {p.js(CONTRAST) or ''}")
+            p.shot(f"jau-{'telefone' if p.touch else 'kompiuteryje'}-lygis{n}-{view}")
+        if p.touch and n == 2:
+            p.tap("#tabBlocks")
+        p.js("run.focus()")
+        p.key("Enter") if not p.touch else p.tap("#run")
+        p.wait(READY, 20)
+        check(bad in p.js(SAY) and p.js("document.querySelectorAll('#field .lamp.on').length") == shown, f"{tag}: {n} lygis su klaida – „{p.js(SAY)}“")
+        check(p.js(FITS), f"{tag}: {n} lygio atsakymas telpa")
+        if p.touch:
+            p.tap(f"[data-edit={block}]")
+            time.sleep(0.2)
+            check(p.js("(r => r.left >= 0 && r.right <= innerWidth && r.top >= 0)(document.querySelector('.picker').getBoundingClientRect())") and p.js("[...document.querySelectorAll('.picker button')].every(b => b.offsetWidth >= 44 && b.offsetHeight >= 44)"), f"{tag}: {n} lygio pasirinkimai ekrane, bent 44×44")
+            p.tap(f'.picker [data-value="{value}"]')
+            p.tap("#run")
+        else:
+            p.js("tabPython.focus()")
+            p.tab_to(f"[data-edit={block}]")
+            for key in ["Enter"] + arrows + ["Enter"]:
+                p.key(key)
+            p.tab_to("#run")
+            p.key("Enter")
+        p.wait(READY, 20)
+        check(learned in p.js(SAY) and p.js(LIT) == lit, f"{tag}: {n} lygis įveiktas – „{p.js(SAY)}“")
+        check(p.js(FITS), f"{tag}: {n} lygio išvada telpa")
+        p.shot(f"jau-{'telefone' if p.touch else 'kompiuteryje'}-lygis{n}-iveikta")
+        p.key("Enter") if not p.touch else p.tap("#run")
+    p.wait(LIT + " === 12")
+    check("perskaitei kodą" in p.js("greet1.textContent"), f"{tag}: pasiektas sveikinimas")
+    p.js("again.click(); play.click()")
+    check(p.js("!!document.querySelector('.seq') && app.dataset.path") == "basic", f"{tag}: po to „Uždegti eglutę“ vėl atidaro paprastą kelią blokais")
+
+
+def bump_and_result(p, base):
+    """Atsitrenkimas įvardijamas; užuomina ir naujas paleidimas pradeda nuo pradinės būsenos."""
+    p.open(base)
+    p.tap("#play")
+    p.tap("[data-edit=z1]")
+    p.tap('.picker [data-value="left"]')
+    p.tap("#run")
+    p.wait(READY)
+    check("1 žingsnyje robotas atsitrenkė į lauko kraštą" in p.js(SAY), f"atsitrenkimas: „{p.js(SAY)}“")
+    p.tap("#run")
+    time.sleep(0.2)
+    check(p.js(LIT) == 0, "paleidus iš naujo lemputės pradeda nuo pradžios")
+    p.wait(READY)
+    check(p.js(LIT) == 1, "po antros nesėkmės vėl matomas rezultatas")
+    p.tap("#hint")
+    check(p.js(LIT) == 0, "paprašius užuominos laukas grįžta į pradžią")
 
 
 def skipping(p, base):
@@ -512,15 +587,15 @@ def sound_and_calm(p, base):
 def python_view(p, base):
     """Vykdo rodomą Python kodą tikrame Python ir lygina su žaidimo varikliu."""
     p.open(base)
-    cases = p.js("""(() => { const E = Eglute, out = []; E.levels.forEach((level, li) => {
+    cases = p.js("""(() => { const E = Eglute, out = []; [].concat(E.paths.basic, E.paths.coder).forEach((level, li) => {
       const blocks = E.flatten(level.program).filter(b => b.edit);
       let all = [{}]; blocks.forEach(b => { all = all.flatMap(e => E.options[b.edit].map(v => ({...e, [b.id]: v}))); });
       all.forEach(e => { const p = E.applyEdits(level.program, e), r = E.run(level, p);
-        out.push([li, E.toPython(p).map(l => l.text).join('\\n'), r.lamps, r.robot.x, r.robot.y]); }); }); return out; })()""")
-    levels = p.js("Eglute.levels.map(l => ({start: l.start, auto: l.autoLight, lamps: l.lamps, size: l.size}))")
+        out.push([li, E.toPython(p).map(l => l.text).join('\\n'), r.lamps, r.robot.x, r.robot.y, r.endless]); }); }); return out; })()""")
+    levels = p.js("[].concat(Eglute.paths.basic, Eglute.paths.coder).map(l => ({start: l.start, auto: l.autoLight, lamps: l.lamps, size: l.size}))")
     moves = {"aukštyn": (0, -1), "žemyn": (0, 1), "kairėn": (-1, 0), "dešinėn": (1, 0)}
     bad = 0
-    for li, code, lamps, rx, ry in cases:
+    for li, code, lamps, rx, ry, endless in cases:
         lv = levels[li]
         pos = [lv["start"]["x"], lv["start"]["y"]]
         on = {(l["x"], l["y"]): l["on"] for l in lv["lamps"]}
@@ -536,9 +611,20 @@ def python_view(p, base):
             if tuple(pos) in on:
                 on[tuple(pos)] = not on[tuple(pos)]
 
-        exec(code, {"eik": eik, "perjunk": perjunk, "dega": lambda: on.get(tuple(pos), False)})
-        bad += list(on.values()) != lamps or pos != [rx, ry]
-    check(bad == 0 and len(cases) == 4102, f"Python kodas veikia taip pat kaip blokai ({len(cases)} programų)")
+        asked = []
+
+        def dega():
+            asked.append(1)
+            if len(asked) > 200:
+                raise RecursionError("begalinis ciklas")
+            return on.get(tuple(pos), False)
+
+        try:
+            exec(code, {"eik": eik, "perjunk": perjunk, "dega": dega})
+            bad += endless or list(on.values()) != lamps or pos != [rx, ry]
+        except RecursionError:
+            bad += not endless
+    check(bad == 0 and len(cases) == 4182, f"Python kodas veikia taip pat kaip blokai ({len(cases)} programų)")
 
 
 def in_iframe(p, base):
@@ -549,9 +635,9 @@ def in_iframe(p, base):
     check(True, "veikia įkeltas per iframe")
 
 
-def screen_sizes(p, base):
+def screen_sizes(p, base, sizes):
     """Kiti dažni dydžiai: valdymas pasiekiamas, nieko neapkirpta iš šonų."""
-    for w, h in ((320, 568), (360, 560), (390, 844), (412, 730), (768, 1024), (740, 360)):
+    for w, h in sizes:
         p.size(w, h, True)
         p.open(base)
         ok = p.js("document.documentElement.scrollWidth <= innerWidth")
@@ -565,6 +651,20 @@ def screen_sizes(p, base):
         ok = ok and p.js("Math.min(...[...document.querySelectorAll('.py .ln')].map(r => r.getBoundingClientRect().height)) >= 24 && document.documentElement.scrollWidth <= innerWidth")
         p.shot(f"dydis-{w}x{h}-python")
         check(ok, f"{w}×{h}: žaidimas telpa, logotipas nieko neuždengia")
+        # „Jau programuoju“: visi trys lygiai abiem rodiniais
+        p.open(base)
+        p.js("playCoder.click()")
+        tight = []
+        for n, (block, value) in enumerate((("d2", "2"), ("k4", "up"), ("j2", "on")), 1):
+            for view in ("tabPython", "tabBlocks"):
+                p.js(f"{view}.click()")
+                tight += [] if p.js(FITS) else [f"{n} {view}"]
+                p.shot(f"dydis-{w}x{h}-jau{n}-{view}")
+            p.js(f"""document.querySelector('[data-edit={block}]').click(); document.querySelector('.picker [data-value="{value}"]').click(); run.click()""")
+            p.wait(READY, 20)
+            tight += [] if p.js(FITS) else [f"{n} išvada"]
+            p.js("run.click()")
+        check(not tight, f"{w}×{h}: „Jau programuoju“ telpa {tight or ''}")
 
 
 def logo_file(p, base):
@@ -653,19 +753,24 @@ def session(root=ROOT):
         server.shutdown()
 
 
+SIZES = ((320, 568), (360, 560), (390, 844), (412, 730), (768, 1024), (740, 360))
 PHONE, DESKTOP = (360, 640, True), (1280, 800, False)
-PARTS = {
+PARTS = {  # ilgiausios dalys pirmos
     "telefonas": (PHONE, [lambda p, b: play_by_pointer(p, b, "360x640")]),
     "kompiuteris": (DESKTOP, [lambda p, b: play_by_pointer(p, b, "1280x800")]),
     "klaviatura": (DESKTOP, [play_by_keyboard]),
     "python": (PHONE, [play_in_python]),
     "python-klaviatura": (DESKTOP, [play_in_python, python_hint]),
-    "praleidimas": (PHONE, [skipping]),
+    "praleidimas": (PHONE, [skipping, bump_and_result]),
+    "dydziai": (PHONE, [lambda p, b: screen_sizes(p, b, SIZES[::3])]),
+    "dydziai-2": (PHONE, [lambda p, b: screen_sizes(p, b, SIZES[1::3])]),
+    "dydziai-3": (PHONE, [lambda p, b: screen_sizes(p, b, SIZES[2::3])]),
+    "jau-programuoju": (PHONE, [coder_path]),
+    "jau-klaviatura": (DESKTOP, [coder_path]),
     "snaige": (PHONE, [snowflake]),
     "snaige-kompiuteryje": (DESKTOP, [snowflake]),
     "atvirukas": (PHONE, [card_and_share, sound_and_calm]),
     "kita": (PHONE, [unit, python_view, in_iframe, logo_file, missing_extras, without_server]),
-    "dydziai": (PHONE, [screen_sizes]),
 }
 
 
@@ -691,7 +796,7 @@ def main():
         return name, subprocess.run([sys.executable, os.path.abspath(__file__), name], capture_output=True, text=True)
 
     bad = []
-    with concurrent.futures.ThreadPoolExecutor(max(1, min(len(PARTS), (os.cpu_count() or 2) // 2))) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max(1, min(len(PARTS), (os.cpu_count() or 2) * 3 // 4))) as pool:
         for name, done in pool.map(child, PARTS):
             print(f"\n== {name}\n{done.stdout}{done.stderr[-1500:]}", end="")
             if done.returncode:

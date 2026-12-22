@@ -5,6 +5,9 @@
  * edit     – kurią bloko savybę žaidėjas gali keisti: "dir", "times" arba "cond".
  * solution – teisingos keičiamų blokų reikšmės (naudoja užuomina ir testai).
  * grade    – kurią eglutės šviesą (1–11) atitinka lemputė.
+ * other    – „jei“ bloko dalis „kitaip“.
+ * autoLight – true: robotas uždega lemputę užvažiavęs (tai pasako 1 lygio įžanga);
+ *             false: lemputę perjungia tik komanda „perjungti“.
  */
 (function (root) {
   "use strict";
@@ -35,7 +38,7 @@
       id: "ciklas",
       size: 5,
       start: { x: 0, y: 4 },
-      autoLight: true,
+      autoLight: false,
       lamps: [
         { x: 1, y: 3, on: false, grade: 4 },
         { x: 2, y: 2, on: false, grade: 5 },
@@ -47,7 +50,8 @@
           id: "c1", type: "repeat", times: 2, edit: "times",
           body: [
             { id: "c2", type: "move", dir: "right" },
-            { id: "c3", type: "move", dir: "up" }
+            { id: "c3", type: "move", dir: "up" },
+            { id: "c4", type: "toggle" }
           ]
         }
       ],
@@ -79,6 +83,90 @@
       solution: { s3: "off" }
     }
   ];
+
+  /* Kelias „Jau programuoju“: tos pačios 11 lempučių, sudėtingesnės programos. */
+  var coder = [
+    {
+      id: "ciklaiCikle",
+      size: 5,
+      start: { x: 0, y: 4 },
+      autoLight: false,
+      lamps: [
+        { x: 1, y: 4, on: false, grade: 1 },
+        { x: 2, y: 4, on: false, grade: 2 },
+        { x: 3, y: 3, on: false, grade: 3 },
+        { x: 4, y: 3, on: false, grade: 4 }
+      ],
+      program: [
+        {
+          id: "d1", type: "repeat", times: 2, edit: "times",
+          body: [
+            {
+              id: "d2", type: "repeat", times: 1, edit: "times",
+              body: [
+                { id: "d3", type: "move", dir: "right" },
+                { id: "d4", type: "toggle" }
+              ]
+            },
+            { id: "d5", type: "move", dir: "up" }
+          ]
+        }
+      ],
+      solution: { d1: 2, d2: 2 }
+    },
+    {
+      id: "kol",
+      size: 5,
+      start: { x: 0, y: 4 },
+      autoLight: false,
+      lamps: [
+        { x: 1, y: 3, on: false, grade: 5 },
+        { x: 2, y: 2, on: false, grade: 6 },
+        { x: 3, y: 1, on: true, grade: 7 }
+      ],
+      program: [
+        {
+          id: "k1", type: "while", cond: "off", edit: "cond",
+          body: [
+            { id: "k2", type: "toggle" },
+            { id: "k3", type: "move", dir: "right", edit: "dir" },
+            { id: "k4", type: "move", dir: "left", edit: "dir" }
+          ]
+        }
+      ],
+      solution: { k1: "off", k3: "right", k4: "up" }
+    },
+    {
+      id: "kitaip",
+      size: 5,
+      start: { x: 0, y: 4 },
+      autoLight: false,
+      lamps: [
+        { x: 0, y: 3, on: true, grade: 8 },
+        { x: 1, y: 4, on: false, grade: 9 },
+        { x: 2, y: 4, on: true, grade: 10 },
+        { x: 2, y: 3, on: false, grade: 11 }
+      ],
+      program: [
+        {
+          id: "j1", type: "repeat", times: 4,
+          body: [
+            {
+              id: "j2", type: "if", cond: "off", edit: "cond",
+              body: [{ id: "j3", type: "move", dir: "up", edit: "dir" }],
+              other: [
+                { id: "j4", type: "toggle" },
+                { id: "j5", type: "move", dir: "right", edit: "dir" }
+              ]
+            }
+          ]
+        }
+      ],
+      solution: { j2: "on", j3: "up", j5: "right" }
+    }
+  ];
+
+  E.paths = { basic: E.levels, coder: coder };
 
   /* Reikšmės, kurias galima pasirinkti palietus bloką. */
   E.options = {

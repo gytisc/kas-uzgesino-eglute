@@ -2,7 +2,7 @@
 
 **Žaisti: https://gytisc.github.io/kas-uzgesino-eglute/**
 
-Kalėdinis KTU Jaunųjų kompiuterininkų mokyklos sveikinimas-žaidimas. Žaidėjas pataiso tris programas, uždega eglutę ir gauna atviruką. Statinis puslapis: be serverio programų, slapukų, analitikos ir išorinių užklausų.
+Kalėdinis KTU Jaunųjų kompiuterininkų mokyklos sveikinimas-žaidimas. Žaidėjas pataiso tris programas, uždega eglutę ir gauna atviruką. Yra du keliai: „Uždegti eglutę“ (seka, ciklas, sąlyga) ir „Jau programuoju“ (ciklas cikle, `while`, `if / else`). Statinis puslapis: be serverio programų, slapukų, analitikos ir išorinių užklausų.
 
 ## Kaip įkelti
 
@@ -47,7 +47,7 @@ Logotipas rodomas ant šviesios plokštelės, todėl tinka tamsi versija. Jei fa
 
 | Failas | Kam skirtas |
 | --- | --- |
-| `js/levels.js` | Lygių duomenys: laukas, lemputės, programos, sprendimai |
+| `js/levels.js` | Abiejų kelių lygių duomenys: laukas, lemputės, programos, sprendimai |
 | `js/engine.js` | Variklis: grynos funkcijos, programos vykdymas, programos užrašymas Python kalba |
 | `js/app.js` | Žaidimo eiga ir valdymas |
 | `js/art.js`, `js/card.js`, `js/sound.js` | Piešiniai, atvirukas, garsai |

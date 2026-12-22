@@ -14,14 +14,17 @@
 
   var calm = root.matchMedia ? root.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
   var STEP = 470;
+  var FASTEST = 300;   // ilgesnės programos vykdomos sparčiau, bet ne sparčiau nei tiek
 
   var state = {
     screen: "start",
+    path: "basic",      // "basic" arba "coder" („Jau programuoju“)
     level: 0,
     edits: {},
     fails: 0,
     busy: false,
     solved: false,      // ar šis lygis jau įveiktas
+    showsResult: false, // ar laukas dar rodo nepavykusio bandymo rezultatą
     skipped: false,     // ar praleistas bent vienas lygis arba visas žaidimas
     view: "blocks",
     lights: []
@@ -65,9 +68,17 @@
   }
 
   /* ---------- Lygis ---------- */
-  function level() { return E.levels[state.level]; }
+  function levels() { return E.paths[state.path]; }
+  function level() { return levels()[state.level]; }
   function words() { return T.levels[level().id]; }
   function program() { return E.applyEdits(level().program, state.edits); }
+
+  function startPath(path, view) {
+    state.path = path;
+    state.view = view;
+    $("app").dataset.path = path;
+    openLevel(0);
+  }
 
   function openLevel(index) {
     show("game");
@@ -75,6 +86,7 @@
     state.edits = {};
     state.fails = 0;
     state.solved = false;
+    state.showsResult = false;
     setLights(function (l) {
       for (var i = level().lamps[0].grade - 1; i < 12; i++) l[i] = false;
     });
@@ -96,6 +108,13 @@
     setLights(function (l) {
       level().lamps.forEach(function (lamp, i) { l[lamp.grade - 1] = !!list[i]; });
     });
+  }
+  /* Po nesėkmės laukas rodo rezultatą, kol žaidėjas ko nors imasi. Tada viskas grįžta į pradžią. */
+  function backToStart() {
+    if (!state.showsResult) return;
+    state.showsResult = false;
+    field.home();
+    resetLamps();
   }
   function resetLamps() { setLamps(level().lamps.map(function (lamp) { return lamp.on; })); }
 
@@ -129,14 +148,18 @@
     node.dataset.edit = block.id;
     node.setAttribute("aria-haspopup", "true");
     node.setAttribute("aria-expanded", "false");
-    node.setAttribute("aria-label", E.fill(T.blockLabel[block.edit], { n: n, value: valueText(block.edit, block[block.edit]) }));
+    var label = state.path === "coder" ? { dir: "go", cond: "here" }[block.edit] || block.edit : block.edit;
+    node.setAttribute("aria-label", E.fill(T.blockLabel[label], { n: n, value: valueText(block.edit, block[block.edit]) }));
     node.addEventListener("click", function () { togglePicker(node, block); });
     return node;
   }
 
   function blockNode(block, n) {
     var node, head;
-    if (block.type === "move" && block.edit) {
+    if (block.type === "move" && block.edit && n === undefined) {
+      node = editable(make("button", "slot go"), block);
+      node.innerHTML = arrowIcon(block.dir);
+    } else if (block.type === "move" && block.edit) {
       node = editable(make("button", "arrow"), block, n);
       node.innerHTML = arrowIcon(block.dir);
       node.appendChild(make("small", "", n));
@@ -148,27 +171,33 @@
       node = make("div", "cmd toggle", T.toggle);
     } else {
       var isLoop = block.type === "repeat";
-      node = make("div", isLoop ? "loop" : "cond");
+      node = make("div", block.type === "if" ? "cond" : "loop");
       head = make("div", "head");
-      head.appendChild(make("span", "", isLoop ? T.repeat : T.ifLamp));
+      head.appendChild(make("span", "", isLoop ? T.repeat : block.type === "while" ? T.whileHere : block.other ? T.ifHere : T.ifLamp));
       var value = isLoop ? String(block.times) : T.conds[block.cond];
       head.appendChild(block.edit ? editable(make("button", "slot", value), block) : make("span", "", value));
       if (isLoop) head.appendChild(make("span", "", timesWord(block.times)));
       head.appendChild(make("span", "badge"));
       node.appendChild(head);
-      var body = make("div", "body");
-      block.body.forEach(function (child) { body.appendChild(blockNode(child)); });
-      node.appendChild(body);
+      node.appendChild(bodyNode(block.body, block.other && T.then));
+      if (block.other) node.appendChild(bodyNode(block.other, T.otherwise));
     }
     node.dataset.block = block.id;
     return node;
   }
 
+  function bodyNode(blocks, label) {
+    var body = make("div", "body");
+    if (label) body.appendChild(make("span", "branch", label));
+    blocks.forEach(function (child) { body.appendChild(blockNode(child)); });
+    return body;
+  }
+
   /* Spalvina kodo gabalėlį ir įdeda jį į duotą elementą. */
   function paintPython(node, code) {
-    code.split(/(".*?"|\b(?:for|in|if|not)\b|\d+)/).forEach(function (part) {
+    code.split(/(".*?"|\b(?:for|in|if|not|while|else)\b|\d+)/).forEach(function (part) {
       if (!part) return;
-      var cls = part[0] === '"' ? "s" : /^\d+$/.test(part) ? "n" : /^(for|in|if|not)$/.test(part) ? "k" : "";
+      var cls = part[0] === '"' ? "s" : /^\d+$/.test(part) ? "n" : /^(for|in|if|not|while|else)$/.test(part) ? "k" : "";
       node.appendChild(cls ? make("span", cls, part) : document.createTextNode(part));
     });
     return node;
@@ -240,6 +269,7 @@
     var same = picker && picker.from === from;
     closePicker();
     if (same) return;
+    backToStart();
 
     var kind = block.edit;
     var python = state.view === "python";
@@ -296,7 +326,7 @@
     if (node) node.classList.add("on");
     step.loops.forEach(function (loop) {
       var badge = $("code").querySelector('[data-block="' + loop.id + '"] > .head > .badge');
-      if (badge) { badge.textContent = E.fill(T.turn, { n: loop.turn, total: loop.total }); badge.classList.add("show"); }
+      if (badge) { badge.textContent = E.fill(loop.total ? T.turn : T.turnOnly, { n: loop.turn, total: loop.total }); badge.classList.add("show"); }
     });
     if (step.kind === "check" && node) {
       var answer = node.querySelector(":scope > .head > .badge");
@@ -312,14 +342,16 @@
     $("code").classList.add("locked");
     renderActions();
     say(T.runningSay, "ok");
+    state.showsResult = false;
     field.clearTrail();
     field.home();
     resetLamps();
 
     var result = E.run(level(), program());
     var steps = result.steps;
-    steps.forEach(function (step, i) { later(350 + i * STEP, function () { playStep(step); }); });
-    later(350 + steps.length * STEP + 200, function () { finish(result); });
+    var pace = Math.max(FASTEST, Math.min(STEP, 8000 / steps.length));
+    steps.forEach(function (step, i) { later(350 + i * pace, function () { playStep(step); }); });
+    later(350 + steps.length * pace + 200, function () { finish(result); });
   }
 
   function playStep(step) {
@@ -338,6 +370,14 @@
     });
   }
 
+  /* Kuris Bito sakinys tinka tam, kas iš tikrųjų įvyko. */
+  function failText(w, result) {
+    var bump = result.steps.map(function (step) { return step.bumped; }).indexOf(true);
+    var wentOut = level().lamps.some(function (lamp, i) { return lamp.on && !result.lamps[i]; });
+    var text = result.endless && w.endless || wentOut && w.wentOut || bump >= 0 && w.bumped || w.fail;
+    return E.fill(text, { lit: result.lit, total: result.total, n: bump + 1 });
+  }
+
   function finish(result) {
     var w = words();
     var detail = E.fill(T.robotEnd, { x: result.robot.x + 1, y: result.robot.y + 1 });
@@ -354,15 +394,14 @@
     }
 
     state.fails++;
-    var text = E.fill(w.fail, { lit: result.lit, total: result.total });
+    state.showsResult = true;
+    var text = failText(w, result);
     if (state.fails === 1) text += " " + w.firstFail;
     if (state.fails === 2) detail += " " + T.hintReady;
     if (state.fails === 3) detail += " " + T.skipReady;
     say(text, "oops", "", detail);
     play("fail");
-    later(1100, function () {
-      field.home();
-      resetLamps();
+    later(700, function () {
       state.busy = false;
       $("code").classList.remove("locked");
       renderActions();
@@ -380,7 +419,7 @@
 
   function renderActions() {
     var btn = $("run");
-    btn.textContent = state.busy ? T.running : !state.solved ? T.run : state.level < 2 ? T.next : T.lightStar;
+    btn.textContent = state.busy ? T.running : !state.solved ? T.run : state.level < levels().length - 1 ? T.next : T.lightStar;
     btn.setAttribute("aria-disabled", String(state.busy));
     $("hint").hidden = state.solved || state.fails < 2;
     $("skip").hidden = state.solved || state.fails < 3;
@@ -391,13 +430,14 @@
   function giveHint() {
     if (state.busy) return;
     var mistake = E.firstMistake(level(), program());
+    backToStart();
     if (!mistake) return say(T.looksRight, "happy");
     say(E.fill(words().hint, { n: mistake.index + 1 }), "ok");
     wink('[data-edit="' + mistake.id + '"]');
   }
 
   function next() {
-    if (state.level < 2) openLevel(state.level + 1);
+    if (state.level < levels().length - 1) openLevel(state.level + 1);
     else openFinal();
   }
 
@@ -606,7 +646,7 @@
   /* ---------- Paruošimas ---------- */
   function fillTexts() {
     var map = {
-      title: T.title, story: T.story, play: T.play, onlyGreeting: T.onlyGreeting,
+      title: T.title, story: T.story, play: T.play, playCoder: T.playCoder, onlyGreeting: T.onlyGreeting,
       tabBlocks: T.blocks, tabPython: T.python, hint: T.hint, skip: T.skip,
       greet2: T.greeting.wish, headline: T.greeting.headline, greetFrom: T.greeting.from,
       toDesk: T.toDesk, flakeTitle: T.flakeTitle, raysLabel: T.rays, pairsLabel: T.pairs, branchLabel: T.branch, widthLabel: T.width, colorLabel: T.color, formula: T.formula,
@@ -678,7 +718,8 @@
   }
 
   function setupEvents() {
-    $("play").addEventListener("click", function () { openLevel(0); });
+    $("play").addEventListener("click", function () { startPath("basic", "blocks"); });
+    $("playCoder").addEventListener("click", function () { startPath("coder", "python"); });
     $("onlyGreeting").addEventListener("click", function () { state.skipped = true; openFinal(); });
     $("run").addEventListener("click", run);
     $("hint").addEventListener("click", giveHint);

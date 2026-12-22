@@ -47,6 +47,52 @@
     var r = runWith(L2, {});
     equal([r.lit, r.total, r.won], [2, 4, false]);
   });
+  test("lemputė pati užsidega tik 1 lygyje, kituose ją perjungia komanda", function () {
+    equal(E.levels.map(function (level) { return level.autoLight; }), [true, false, false]);
+    equal(E.levels.map(function (level) {
+      return E.flatten(level.program).some(function (block) { return block.type === "toggle"; });
+    }), [false, true, true]);
+    E.levels.slice(1).forEach(function (level) {
+      E.run(level, level.program).steps.forEach(function (step) {
+        if (step.kind === "move") equal(step.changed, -1);
+      });
+    });
+  });
+  test("„Jau programuoju“: kiekvieną lygį pataiso lygiai vienas pakeitimas", function () {
+    var fixes = E.paths.coder.map(function (level) {
+      equal(E.run(level, level.program).won, false);
+      equal(E.run(level, E.applyEdits(level.program, level.solution)).won, true);
+      var found = [];
+      E.flatten(level.program).forEach(function (block) {
+        if (!block.edit) return;
+        E.options[block.edit].forEach(function (value) {
+          var edits = {};
+          edits[block.id] = value;
+          if (value !== block[block.edit] && E.run(level, E.applyEdits(level.program, edits)).won) found.push(block.id + "=" + value);
+        });
+      });
+      return found.join();
+    });
+    equal(fixes, ["d2=2", "k4=up", "j2=on"]);
+    var grades = [].concat.apply([], E.paths.coder.map(function (l) { return l.lamps.map(function (p) { return p.grade; }); }));
+    equal(grades, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  });
+  test("ciklas „kol“: begalinis atpažįstamas, baigtinis baigiasi, netenkinama sąlyga jo nepradeda", function () {
+    var level = E.paths.coder[1];
+    function go(edits) { return E.run(level, E.applyEdits(level.program, edits)); }
+    equal([go({}).endless, go({}).won, go({}).steps.length < 20], [true, false, true]);
+    equal([go({ k4: "up" }).endless, go({ k4: "up" }).won], [false, true]);
+    equal([go({ k1: "on" }).endless, go({ k1: "on" }).steps.length], [false, 1]);
+  });
+  test("„jei… kitaip“ vykdo tik vieną šaką, tuščiame langelyje niekas nedega", function () {
+    var level = E.paths.coder[2];
+    var first = E.run(level, level.program).steps.slice(1, 3).map(function (s) { return [s.kind, s.value, s.blockId]; });
+    equal(first, [["move", null, "j3"], ["check", false, "j2"]]);
+    equal(E.run(level, level.program).lamps[0], false);
+    equal(E.toPython(level.program).map(function (l) { return l.text; }), [
+      "for i in range(4):", "    if not dega():", '        eik("aukštyn")', "    else:", "        perjunk()", '        eik("dešinėn")']);
+    equal(E.toPython(E.paths.coder[0].program)[1].text, "    for j in range(1):");
+  });
   test("2 lygį įveikia tik 4 kartojimai", function () {
     equal(E.options.times.filter(function (n) { return runWith(L2, { c1: n }).won; }), [4]);
     equal(runWith(L2, L2.solution).won, true);
@@ -105,7 +151,7 @@
     };
     equal(text(L1, {})[3], 'eik("žemyn")');
     equal(text(L1, { z4: "up" })[3], 'eik("aukštyn")');
-    equal(text(L2, { c1: 4 }), ["for i in range(4):", '    eik("dešinėn")', '    eik("aukštyn")']);
+    equal(text(L2, { c1: 4 }), ["for i in range(4):", '    eik("dešinėn")', '    eik("aukštyn")', "    perjunk()"]);
     equal(text(L3, {}), ["for i in range(4):", '    eik("dešinėn")', "    if dega():", "        perjunk()"]);
     equal(text(L3, { s3: "off" })[2], "    if not dega():");
   });
