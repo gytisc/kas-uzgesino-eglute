@@ -109,6 +109,26 @@
     equal(text(L3, {}), ["for i in range(4):", '    eik("dešinėn")', "    if dega():", "        perjunk()"]);
     equal(text(L3, { s3: "off" })[2], "    if not dega():");
   });
+  test("Python eilutėje keičiama kaip tik ta vieta, kuri keičiama ir bloke", function () {
+    var editable = E.levels.map(function (level) {
+      return E.toPython(level.program).filter(function (l) { return l.edit; }).map(function (l) { return l.blockId + ":" + l.value; });
+    });
+    equal(editable, [
+      ['z1:"dešinėn"', 'z2:"dešinėn"', 'z3:"aukštyn"', 'z4:"žemyn"', 'z5:"dešinėn"', 'z6:"dešinėn"'], ["c1:2"], ["s3:dega()"]
+    ]);
+    E.levels.forEach(function (level) {
+      E.flatten(level.program).forEach(function (block) {
+        if (!block.edit) return;
+        E.options[block.edit].forEach(function (value) {
+          var edits = {};
+          edits[block.id] = value;
+          var line = E.toPython(E.applyEdits(level.program, edits)).filter(function (l) { return l.blockId === block.id; })[0];
+          equal(line.value, E.pythonValue(block.edit, value));
+          equal(line.before + line.value + line.after, line.text);
+        });
+      });
+    });
+  });
   test("snaigės kampas ir skaičių formos", function () {
     equal([5, 6, 8, 12].map(E.turnAngle), [72, 60, 45, 30]);
     equal([1, 2, 4, 5, 10, 11, 12, 21].map(function (n) { return E.plural(n, "kartą", "kartus", "kartų"); }),

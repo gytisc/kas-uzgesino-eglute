@@ -164,24 +164,43 @@
     return node;
   }
 
-  function pythonNode(prog) {
-    var wrap = make("div");
-    var pre = make("pre", "py");
-    pre.tabIndex = 0;
-    pre.setAttribute("aria-label", T.python);
-    E.toPython(prog).forEach(function (line) {
-      var row = make("span", "ln");
-      row.dataset.block = line.blockId;
-      line.text.split(/(".*?"|\b(?:for|in|if|not)\b|\d+)/).forEach(function (part) {
-        if (!part) return;
-        var cls = part[0] === '"' ? "s" : /^\d+$/.test(part) ? "n" : /^(for|in|if|not)$/.test(part) ? "k" : "";
-        row.appendChild(cls ? make("span", cls, part) : document.createTextNode(part));
-      });
-      pre.appendChild(row);
+  /* Spalvina kodo gabalėlį ir įdeda jį į duotą elementą. */
+  function paintPython(node, code) {
+    code.split(/(".*?"|\b(?:for|in|if|not)\b|\d+)/).forEach(function (part) {
+      if (!part) return;
+      var cls = part[0] === '"' ? "s" : /^\d+$/.test(part) ? "n" : /^(for|in|if|not)$/.test(part) ? "k" : "";
+      node.appendChild(cls ? make("span", cls, part) : document.createTextNode(part));
     });
-    wrap.appendChild(pre);
-    wrap.appendChild(make("p", "py-note", T.pythonNote));
-    return wrap;
+    return node;
+  }
+
+  /* Python rodinys: tos pačios reikšmės keičiamos tiesiai kode. */
+  function pythonNode(prog) {
+    var blocks = {};
+    E.flatten(prog).forEach(function (block) { blocks[block.id] = block; });
+    var box = make("div", "py");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", T.python);
+    E.toPython(prog).forEach(function (line, i) {
+      var row = make("div", "ln" + (line.edit ? " can-edit" : ""));
+      row.dataset.block = line.blockId;
+      var number = make("span", "no", i + 1);
+      number.setAttribute("aria-hidden", "true");
+      row.appendChild(number);
+      var code = make("code");
+      paintPython(code, line.before);
+      if (line.edit) {
+        var slot = editable(make("button", "py-slot"), blocks[line.blockId], i + 1);
+        slot.setAttribute("aria-label", E.fill(T.codeLabel, { code: line.value, label: slot.getAttribute("aria-label") }));
+        code.appendChild(paintPython(slot, line.value));
+      } else {
+        paintPython(code, line.value);
+      }
+      paintPython(code, line.after);
+      row.appendChild(code);
+      box.appendChild(row);
+    });
+    return box;
   }
 
   function renderCode() {
@@ -223,14 +242,16 @@
     if (same) return;
 
     var kind = block.edit;
-    var node = make("div", "picker");
+    var python = state.view === "python";
+    var node = make("div", "picker" + (python ? " py-pick pick-" + kind : ""));
     node.setAttribute("role", "group");
     node.setAttribute("aria-label", T.pick[kind]);
     E.options[kind].forEach(function (value) {
       var b = make("button");
       b.type = "button";
       b.dataset.value = value;
-      if (kind === "dir") { b.innerHTML = arrowIcon(value); b.setAttribute("aria-label", T.dirs[value]); }
+      if (python) paintPython(b.appendChild(make("code")), E.pythonValue(kind, value));
+      else if (kind === "dir") { b.innerHTML = arrowIcon(value); b.setAttribute("aria-label", T.dirs[value]); }
       else b.textContent = valueText(kind, value);
       b.setAttribute("aria-pressed", String(block[kind] === value));
       b.addEventListener("click", function () { choose(block, value); });
@@ -372,7 +393,6 @@
     var mistake = E.firstMistake(level(), program());
     if (!mistake) return say(T.looksRight, "happy");
     say(E.fill(words().hint, { n: mistake.index + 1 }), "ok");
-    if (state.view !== "blocks") setView("blocks");
     wink('[data-edit="' + mistake.id + '"]');
   }
 

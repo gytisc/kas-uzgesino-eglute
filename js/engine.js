@@ -115,19 +115,31 @@
     return null;
   };
 
-  /* Ta pati programa Python kalba: eilutės su nuoroda į bloką. */
+  /* Kaip bloko reikšmė užrašoma Python kalba. */
   var PY_DIR = { up: "aukštyn", down: "žemyn", left: "kairėn", right: "dešinėn" };
 
+  E.pythonValue = function (kind, value) {
+    if (kind === "dir") return '"' + PY_DIR[value] + '"';
+    if (kind === "cond") return value === "on" ? "dega()" : "not dega()";
+    return String(value);
+  };
+
+  /* Ta pati programa Python kalba. Kiekviena eilutė: before + value + after.
+     edit – bloko savybė, kurią žaidėjas gali keisti (tada value yra keičiama vieta). */
   E.toPython = function (program, depth) {
     var pad = new Array((depth || 0) + 1).join("    ");
     return program.reduce(function (lines, block) {
-      var text =
-        block.type === "move" ? 'eik("' + PY_DIR[block.dir] + '")' :
-        block.type === "toggle" ? "perjunk()" :
-        block.type === "repeat" ? "for i in range(" + block.times + "):" :
-        block.cond === "on" ? "if dega():" : "if not dega():";
+      var parts =
+        block.type === "move" ? ["eik(", E.pythonValue("dir", block.dir), ")"] :
+        block.type === "repeat" ? ["for i in range(", E.pythonValue("times", block.times), "):"] :
+        block.type === "if" ? ["if ", E.pythonValue("cond", block.cond), ":"] :
+        ["perjunk()", "", ""];
       return lines.concat(
-        [{ blockId: block.id, text: pad + text }],
+        [{
+          blockId: block.id, edit: block.edit || null,
+          before: pad + parts[0], value: parts[1], after: parts[2],
+          text: pad + parts.join("")
+        }],
         block.body ? E.toPython(block.body, (depth || 0) + 1) : []
       );
     }, []);

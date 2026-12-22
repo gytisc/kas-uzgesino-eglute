@@ -203,11 +203,32 @@ main { position: relative; z-index: 1; flex: 1; min-height: 0; display: grid; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
 /* Python */
-.py { margin: 0; padding: 9px 0; border-radius: 13px; background: var(--ink); color: #EAF2FA; font: 500 14.5px/21px var(--mono); overflow-x: auto; }
-.py span.ln { display: block; padding: 0 12px 0 9px; border-left: 4px solid transparent; white-space: pre; }
+/* Paliesti galima visą eilutę su keičiama reikšme. Eilutės 44 px aukščio, kur tik telpa. */
+.py {
+  display: grid; align-content: center; max-height: 100%; min-height: 0; flex: 0 1 auto; padding: 2px 0; border-radius: 13px;
+  background: var(--ink); color: #EAF2FA; font: 500 15px/1.2 var(--mono);
+}
+.py .ln { position: relative; display: flex; align-items: center; height: 38px; padding: 0 8px 0 2px; border-left: 4px solid transparent; white-space: pre; }
+.py .ln.can-edit { height: 44px; }
+.py:has(.ln:nth-child(5)) .ln { height: 28px; }
+.py code { font: inherit; }
+.py .no { width: 20px; margin-right: 10px; text-align: right; font-size: 13px; color: #8FB0D2; }
+.py-slot {
+  display: inline-flex; align-items: center; height: 25px; padding: 0 6px; margin: 0 2px; border-radius: 8px; border: 1.5px solid #A9C6E4;
+  background: var(--tile); color: #fff; font: inherit; font-weight: 700; white-space: pre;
+}
+.py-slot::after { content: ""; width: 0; height: 0; border: 4.5px solid transparent; border-top-color: #fff; margin: 5px 0 0 6px; }
+.py-slot::before { content: ""; position: absolute; inset: 0; }
+/* Be transform: kitaip mirksint susitrauktų ::before, kuris gaudo visos eilutės palietimus. */
+.py-slot.wink { animation-name: wink-py; }
+@keyframes wink-py { 50% { box-shadow: 0 0 0 3px var(--sun); } }
+.locked .py-slot { cursor: default; }
+.py-pick { background: #2B5686; border: 2px solid #A9C6E4; }
+.py-pick button { font-family: var(--mono); font-size: 16px; font-weight: 700; padding: 0 12px; }
+.py-pick button code { font: inherit; white-space: pre; }
+.py-pick.pick-dir { display: grid; grid-template-columns: 1fr 1fr; }
 .py .ln.on { background: #2B5686; border-left-color: var(--sun); }
-.py .k { color: #A9D3FF; } .py .s { color: #F4C43F; } .py .n { color: #D5E060; }
-.py-note { font-size: 13.5px; color: var(--ink-2); text-align: center; margin-top: 6px; }
+.py .k { color: #A9D3FF; } .py .s { color: #F4C43F; } .py .n { color: #E3EC7A; }
 
 .actions { display: flex; gap: 8px; padding-bottom: 4px; }
 .actions .primary { flex: 1 1 116px; }
@@ -299,7 +320,8 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius
   .code { height: 200px; }
   .program { gap: 12px; }
   .cmd { min-height: 36px; }
-  .py { font-size: 16px; line-height: 24px; }
+  .py { font-size: 16.5px; }
+  .py:has(.ln:nth-child(5)) .ln { height: 32px; }
 
   #app[data-screen="final"] main { display: grid; grid-template: auto auto / minmax(0, 5fr) minmax(0, 6fr); }
   #app[data-screen="final"] .tree { height: calc(100vh - 200px); min-height: 460px; max-height: 640px; margin-bottom: -26px; padding-left: 4vw; }
@@ -321,6 +343,12 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius
   #cardImg { width: min(100%, 372px); margin: 0 auto; }
   .card-btns { grid-template-columns: auto 1fr; }
 }
+/* Aukštuose ekranuose ir ilgiausios programos eilutės yra 44 px */
+@media (min-height: 760px) {
+  .code { height: 270px; }
+  .arrow { height: 104px; }
+  .py:has(.ln:nth-child(5)) .ln { height: 44px; }
+}
 /* Gulsčias telefonas */
 @media (orientation: landscape) and (max-height: 540px) and (max-width: 959px) {
   #app[data-screen="game"] { min-height: 350px; }
@@ -330,6 +358,8 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius
   .talk { min-height: 0; }
   .say { font-size: 14px; line-height: 1.22; min-height: 62px; padding: 5px 10px; }
   .code { height: 158px; }
+  .py:has(.ln:nth-child(5)) .ln { height: 25.5px; }
+  .py-slot { height: 23px; }
   .arrow { height: 80px; }
   .actions .btn { min-height: 46px; }
   #app[data-screen="game"] main { grid-template: minmax(0, 1fr) / minmax(0, 20fr) minmax(0, 34fr) minmax(300px, 46fr); }
@@ -348,6 +378,6 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border-radius
 }
 @media (forced-colors: active) {
   .bulb.on .core, .lamp.on .lamp-glass { fill: Highlight; }
-  .btn, .arrow, .slot, .tabs button, .picker button { border: 2px solid ButtonText; }
+  .btn, .arrow, .slot, .py-slot, .tabs button, .picker button { border: 2px solid ButtonText; }
   .tabs button[aria-pressed="true"], .picker button[aria-pressed="true"] { border-color: Highlight; }
 }

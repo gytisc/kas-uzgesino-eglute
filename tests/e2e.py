@@ -123,7 +123,8 @@ class Page:
         x, y, hit = self.js("""(() => { const n = document.querySelector(%s); const r0 = n.getBoundingClientRect();
           if (r0.top < 0 || r0.bottom > innerHeight) n.scrollIntoView({block: 'center'});
           const r = n.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, h = document.elementFromPoint(x, y);
-          return [x, y, !!h && (n.contains(h) || h.contains(n))]; })()""" % json.dumps(selector))
+          const row = n.closest('.can-edit');
+          return [x, y, !!h && (n.contains(h) || h.contains(n) || (!!row && row.contains(h)))]; })()""" % json.dumps(selector))
         if not hit:
             raise RuntimeError("elementas uždengtas: " + selector)
         if self.touch:
@@ -198,6 +199,7 @@ def play_by_pointer(p, base, tag):
         check(p.js(LIT) == [0, 3, 9][i], f"{tag}: po nesėkmės lemputės grįžta į pradinę būseną")
         p.tap("#tabPython")
         before = p.js("document.querySelector('.py').innerText")
+        time.sleep(0.1)
         p.shot(f"{tag}-lygis{n}-c-python")
         check(p.js(CONTRAST) == [], f"{tag}: {n} lygio Python rodinio kontrastas AA {p.js(CONTRAST) or ''}")
         p.tap("#tabBlocks")
@@ -284,6 +286,67 @@ def play_by_keyboard(p, base):
         p.tab_to(target)
     p.key("Enter")
     check(p.js("document.getElementById('app').dataset.screen") == "start" and p.js(LIT) == 0, "klaviatūra: „Į pradžią“ grąžina tamsią eglutę")
+
+
+def play_in_python(p, base):
+    """Visas žaidimas neišeinant iš Python rodinio: vieną kartą liečiant, kitą – klaviatūra."""
+    touch = p.touch
+    tag = "Python liečiant" if touch else "Python klaviatūra"
+    p.open(base)
+    p.tap("#play")
+    p.tap("#tabPython")
+    lines = "[...document.querySelectorAll('.py .ln')].map(n => n.querySelector('code').textContent).join('\\n')"
+    for n, (block, value, fixed, arrows) in enumerate((("z4", "up", 'eik("aukštyn")', ["ArrowLeft"]), ("c1", "4", "for i in range(4):", ["ArrowRight"] * 2),
+                                                       ("s3", "off", "    if not dega():", ["ArrowRight"])), 1):
+        check(p.js("document.querySelectorAll('.py').length") == 1, f"{tag}: {n} lygyje lieka Python rodinys")
+        p.tap("#run")
+        time.sleep(1.2)
+        check(p.js("document.querySelectorAll('.py .ln.on').length") == 1, f"{tag}: vykdoma eilutė paryškinta")
+        p.wait(READY)
+        rows = p.js("[...document.querySelectorAll('.py .can-edit')].map(r => Math.round(r.getBoundingClientRect().height))")
+        want = 28 if n == 1 and p.js("innerHeight") < 760 else 44
+        check(min(rows) >= want, f"{tag}: {n} lygio keičiamos eilutės bent {want} px aukščio {rows}")
+        check(p.js("(c => { const r = c.getBoundingClientRect(), y = document.querySelector('.py').getBoundingClientRect(); return y.top >= r.top - 1 && y.bottom <= r.bottom + 1; })(code)"), f"{tag}: kodas telpa savo vietoje")
+        if touch:
+            p.tap(f".py [data-block={block}] .no")  # galima liesti bet kurią eilutės vietą
+        else:
+            p.js("tabPython.focus()")
+            p.tab_to(f"[data-edit={block}]")
+            p.key("Enter")
+        time.sleep(0.2)
+        check(p.js("!!document.querySelector('.picker')"), f"{tag}: palietus eilutę atsidaro pasirinkimai")
+        check(p.js("[...document.querySelectorAll('.picker button')].every(b => { const r = b.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth && r.top >= 0; })"), f"{tag}: pasirinkimai bent 44×44 ir ekrane")
+        check(p.js(CONTRAST) == [], f"{tag}: kontrastas AA {p.js(CONTRAST) or ''}")
+        p.shot(f"python-{'lieciant' if touch else 'klaviatura'}-lygis{n}")
+        if touch:
+            p.tap(f'.picker [data-value="{value}"]')
+        else:
+            for k in arrows:
+                p.key(k)
+            p.key("Enter")
+        check(fixed in p.js(lines).split("\n"), f"{tag}: kode dabar „{fixed.strip()}“")
+        check(p.js(f"document.activeElement.matches('[data-edit={block}]')"), f"{tag}: fokusas grįžta prie pakeistos reikšmės")
+        p.tap("#tabBlocks")
+        shown = {"up": "aukštyn", "4": "4", "off": "nedega"}[value]
+        check(shown in p.js(f"document.querySelector('.code [data-edit={block}]').getAttribute('aria-label')"), f"{tag}: blokas irgi pasikeitė ({shown})")
+        p.tap("#tabPython")
+        p.tap("#run")
+        p.wait(READY)
+        check("Tai s" in p.js(SAY) or "Tai c" in p.js(SAY), f"{tag}: {n} lygis įveiktas")
+        p.tap("#run")
+    p.wait(LIT + " === 12")
+    check("perskaitei kodą" in p.js("greet1.textContent"), f"{tag}: pasiektas sveikinimas")
+
+
+def python_hint(p, base):
+    p.open(base)
+    p.tap("#play")
+    p.tap("#tabPython")
+    for _ in range(2):
+        p.tap("#run")
+        p.wait(READY)
+    p.tap("#hint")
+    check(p.js("!!document.querySelector('.py [data-edit=z4].wink')") and "4 žingsnį" in p.js(SAY), "užuomina Python rodinyje parodo 4 eilutę")
 
 
 def skipping(p, base):
@@ -429,6 +492,10 @@ def screen_sizes(p, base):
         ok = ok and p.js("run.getBoundingClientRect().bottom <= innerHeight + 1")
         ok = ok and p.js("logo.getBoundingClientRect().right <= progress.getBoundingClientRect().left && progress.getBoundingClientRect().right <= sound.getBoundingClientRect().left")
         p.shot(f"dydis-{w}x{h}")
+        p.js("tabPython.click()")
+        ok = ok and p.js("(c => { const r = c.getBoundingClientRect(), y = document.querySelector('.py').getBoundingClientRect(); return y.top >= r.top - 1 && y.bottom <= r.bottom + 1 && y.right <= innerWidth; })(code)")
+        ok = ok and p.js("Math.min(...[...document.querySelectorAll('.py .ln')].map(r => r.getBoundingClientRect().height)) >= 24 && document.documentElement.scrollWidth <= innerWidth")
+        p.shot(f"dydis-{w}x{h}-python")
         check(ok, f"{w}×{h}: žaidimas telpa, logotipas nieko neuždengia")
 
 
@@ -522,6 +589,8 @@ PARTS = {
     "telefonas": (PHONE, [lambda p, b: play_by_pointer(p, b, "360x640")]),
     "kompiuteris": (DESKTOP, [lambda p, b: play_by_pointer(p, b, "1280x800")]),
     "klaviatura": (DESKTOP, [play_by_keyboard]),
+    "python": (PHONE, [play_in_python]),
+    "python-klaviatura": (DESKTOP, [play_in_python, python_hint]),
     "praleidimas": (PHONE, [skipping]),
     "atvirukas": (PHONE, [card_and_share, sound_and_calm]),
     "kita": (PHONE, [unit, python_view, in_iframe, logo_file, missing_extras, without_server]),

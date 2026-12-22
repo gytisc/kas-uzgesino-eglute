@@ -46,7 +46,7 @@
       seka: {
         intro: "Labas, aš Bitas! Parašiau programą, bet kažkas ne taip. Paleisk ją ir stebėk robotą.",
         fail: "Uždegta {lit} iš {total}. Kuriame žingsnyje robotas pasuko ne ten?",
-        firstFail: "Paliesk tą rodyklę ir pakeisk.",
+        firstFail: "Paliesk tą komandą ir pakeisk.",
         hint: "Pažiūrėk į {n} žingsnį. Kur čia eiti, kad pasiektum kitą lemputę?",
         thanks: "Ačiū! Aš parašiau, o tu supratai.",
         learned: "Tai seka: komandų tvarka svarbi."
@@ -84,7 +84,7 @@
       times: "Kartojimų skaičius: {value}. Pakeisti",
       cond: "Sąlyga: lemputė {value}. Pakeisti"
     },
-    pythonNote: "Reikšmes keisk blokuose, kodas atsinaujins pats.",
+    codeLabel: "{code}, {label}",
 
     treeLabel: "Eglutė: dega {lit} iš 12 šviesų",
     fieldLabel: "Laukas 5 × 5. Robotas: {x} stulpelis, {y} eilutė. {lamps}",

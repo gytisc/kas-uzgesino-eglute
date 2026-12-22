@@ -44,7 +44,7 @@ Logotipas rodomas ant šviesios plokštelės, todėl tinka tamsi versija. Jei fa
 | Failas | Kam skirtas |
 | --- | --- |
 | `js/levels.js` | Lygių duomenys: laukas, lemputės, programos, sprendimai |
-| `js/engine.js` | Variklis: grynos funkcijos, programos vykdymas, Python rodinys |
+| `js/engine.js` | Variklis: grynos funkcijos, programos vykdymas, programos užrašymas Python kalba |
 | `js/app.js` | Žaidimo eiga ir valdymas |
 | `js/art.js`, `js/card.js`, `js/sound.js` | Piešiniai, atvirukas, garsai |
 | `js/texts.js` | Tekstai ir nustatymai |
