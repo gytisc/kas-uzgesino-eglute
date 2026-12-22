@@ -9,6 +9,8 @@ Kitą naršyklės vietą galima nurodyti kintamuoju CHROME.
 import base64, concurrent.futures, contextlib, functools, http.server, json, os, shutil, socket, struct, subprocess, sys, tempfile, threading, time
 import urllib.parse, urllib.request
 
+import versija
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, "tests", "nuotraukos")
 CHROME = os.environ.get("CHROME") or next((p for p in (
@@ -579,7 +581,7 @@ def logo_file(p, base):
 def missing_extras(p, base):
     """Silpnas ryšys: neįsikėlė garso ar atviruko failas."""
     known = len(p.errors)
-    p.send("Network.setBlockedURLs", urls=["*sound.js", "*card.js"])
+    p.send("Network.setBlockedURLs", urls=["*sound.js*", "*card.js*"])
     p.open(base)
     p.tap("#play")
     p.tap("#run")
@@ -607,6 +609,7 @@ def without_server(p, base):
 def unit(p, base):
     p.open(base + "tests/index.html")
     check(p.js("EgluteTests.failed") == 0, f"variklio testai naršyklėje: {p.js('EgluteTests.results.length')}")
+    check(versija.is_current(), "index.html nurodo naujausią js ir css versiją (jei ne – python3 tests/versija.py)")
     size = sum(os.path.getsize(os.path.join(d, f)) for top in ("css", "js", "assets") for d, _, fs in os.walk(os.path.join(ROOT, top))
                for f in fs if not f.startswith("jkm-logo")) + os.path.getsize(os.path.join(ROOT, "index.html"))
     check(size < 300 * 1024, f"svetainės dydis {size / 1024:.0f} KB iš 300 KB")

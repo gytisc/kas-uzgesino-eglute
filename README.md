@@ -26,6 +26,10 @@ Kalėdinis KTU Jaunųjų kompiuterininkų mokyklos sveikinimas-žaidimas. Žaid�
 
 `allow` reikalingas mygtukui „Pasidalyti“. Jei naudoji `sandbox`, pridėk `allow-scripts allow-same-origin allow-downloads allow-popups`. Mygtukas dalijasi iframe viduje esančio puslapio adresu; kitą adresą gali nurodyti `shareUrl` faile `js/texts.js`.
 
+## Po kiekvieno pakeitimo
+
+Pakeitęs bet ką aplankuose `js/` ar `css/`, prieš įkeldamas paleisk `python3 tests/versija.py` ir įkelk ir `index.html`. Taip naršyklės iš karto paims naują kodą. Kitaip apie 10 minučių naujas puslapis gali susimaišyti su senu kodu, ir žaidimas neatsidarys.
+
 ## Kaip pakeisti tekstus
 
 Visi žaidimo tekstai yra `js/texts.js`. Vietas `{lit}`, `{total}`, `{n}` palik: ten įrašomi skaičiai. Puslapio pavadinimas ir nuorodos peržiūros tekstai yra `index.html` viršuje.
