@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="lt">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Variklio testai</title>
+<link rel="icon" href="../assets/favicon.svg">
+<style>body{font:16px/1.5 system-ui;margin:24px;max-width:70ch}li.bad{color:#a4161a;font-weight:700}</style>
+<h1>Variklio testai</h1>
+<p id="sum"></p>
+<ol id="list"></ol>
+<script src="../js/levels.js"></script>
+<script src="../js/engine.js"></script>
+<script src="engine.test.js"></script>
+<script>
+  var t = window.EgluteTests;
+  document.getElementById("sum").textContent = "Pavyko " + (t.results.length - t.failed) + " iš " + t.results.length;
+  t.results.forEach(function (r) {
+    var li = document.createElement("li");
+    li.textContent = (r.ok ? "✓ " : "✗ ") + r.name + (r.ok ? "" : " – " + r.error);
+    if (!r.ok) li.className = "bad";
+    document.getElementById("list").appendChild(li);
+  });
+</script>
+</html>

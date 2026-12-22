@@ -1,0 +1,145 @@
+/*
+ * Žaidimo variklis: grynos funkcijos be vaizdo, laiko ir atsitiktinumo.
+ *
+ * run(level, program) grąžina visą vykdymo eigą kaip žingsnių sąrašą.
+ * Vaizdas tą sąrašą tik parodo, todėl taisykles galima testuoti atskirai.
+ */
+(function (root) {
+  "use strict";
+  var E = (root.Eglute = root.Eglute || {});
+
+  var MOVES = {
+    up: { dx: 0, dy: -1 },
+    down: { dx: 0, dy: 1 },
+    left: { dx: -1, dy: 0 },
+    right: { dx: 1, dy: 0 }
+  };
+  var STEP_LIMIT = 500;
+
+  function copyBlock(block, edits) {
+    var next = {};
+    for (var key in block) next[key] = block[key];
+    if (block.edit && edits && edits[block.id] !== undefined) next[block.edit] = edits[block.id];
+    if (block.body) next.body = E.applyEdits(block.body, edits);
+    return next;
+  }
+
+  /* Nauja programa su žaidėjo pakeitimais; pradinė lieka nepakeista. */
+  E.applyEdits = function (program, edits) {
+    return program.map(function (block) { return copyBlock(block, edits); });
+  };
+
+  /* Visi blokai iš eilės, įskaitant įdėtus. */
+  E.flatten = function (program) {
+    return program.reduce(function (all, block) {
+      return all.concat([block], block.body ? E.flatten(block.body) : []);
+    }, []);
+  };
+
+  E.run = function (level, program) {
+    var x = level.start.x;
+    var y = level.start.y;
+    var lamps = level.lamps.map(function (lamp) { return !!lamp.on; });
+    var steps = [];
+
+    function lampAt(px, py) {
+      for (var i = 0; i < level.lamps.length; i++) {
+        if (level.lamps[i].x === px && level.lamps[i].y === py) return i;
+      }
+      return -1;
+    }
+
+    function record(kind, block, loops, extra) {
+      var step = {
+        kind: kind, blockId: block.id, x: x, y: y,
+        lamps: lamps.slice(), loops: loops, changed: -1, bumped: false, value: null
+      };
+      for (var key in extra) step[key] = extra[key];
+      steps.push(step);
+    }
+
+    function exec(blocks, loops) {
+      for (var i = 0; i < blocks.length; i++) {
+        if (steps.length >= STEP_LIMIT) return;
+        var block = blocks[i];
+
+        if (block.type === "move") {
+          var move = MOVES[block.dir];
+          var nx = x + move.dx;
+          var ny = y + move.dy;
+          var bumped = nx < 0 || ny < 0 || nx >= level.size || ny >= level.size;
+          var changed = -1;
+          if (!bumped) {
+            x = nx;
+            y = ny;
+            var here = lampAt(x, y);
+            if (level.autoLight && here >= 0 && !lamps[here]) {
+              lamps[here] = true;
+              changed = here;
+            }
+          }
+          record("move", block, loops, { bumped: bumped, changed: changed, dir: block.dir });
+        } else if (block.type === "toggle") {
+          var target = lampAt(x, y);
+          if (target >= 0) lamps[target] = !lamps[target];
+          record("toggle", block, loops, { changed: target });
+        } else if (block.type === "if") {
+          var at = lampAt(x, y);
+          var value = at >= 0 && lamps[at] === (block.cond === "on");
+          record("check", block, loops, { value: value });
+          if (value) exec(block.body, loops);
+        } else if (block.type === "repeat") {
+          for (var n = 1; n <= block.times; n++) {
+            exec(block.body, loops.concat([{ id: block.id, turn: n, total: block.times }]));
+          }
+        }
+      }
+    }
+
+    exec(program, []);
+
+    var lit = lamps.filter(Boolean).length;
+    return {
+      steps: steps, lamps: lamps, robot: { x: x, y: y },
+      lit: lit, total: lamps.length, won: lit === lamps.length
+    };
+  };
+
+  /* Pirmas blokas, kurio reikšmė skiriasi nuo sprendimo (užuominai). */
+  E.firstMistake = function (level, program) {
+    var blocks = E.flatten(program);
+    for (var i = 0; i < blocks.length; i++) {
+      var right = level.solution[blocks[i].id];
+      if (right !== undefined && blocks[i][blocks[i].edit] !== right) return { id: blocks[i].id, index: i };
+    }
+    return null;
+  };
+
+  /* Ta pati programa Python kalba: eilutės su nuoroda į bloką. */
+  var PY_DIR = { up: "aukštyn", down: "žemyn", left: "kairėn", right: "dešinėn" };
+
+  E.toPython = function (program, depth) {
+    var pad = new Array((depth || 0) + 1).join("    ");
+    return program.reduce(function (lines, block) {
+      var text =
+        block.type === "move" ? 'eik("' + PY_DIR[block.dir] + '")' :
+        block.type === "toggle" ? "perjunk()" :
+        block.type === "repeat" ? "for i in range(" + block.times + "):" :
+        block.cond === "on" ? "if dega():" : "if not dega():";
+      return lines.concat(
+        [{ blockId: block.id, text: pad + text }],
+        block.body ? E.toPython(block.body, (depth || 0) + 1) : []
+      );
+    }, []);
+  };
+
+  /* Snaigės posūkio kampas laipsniais. */
+  E.turnAngle = function (rays) { return 360 / rays; };
+
+  /* Daiktavardžio forma po skaičiaus: 1 kartą, 2 kartus, 10 kartų. */
+  E.plural = function (n, one, few, many) {
+    var tens = n % 100;
+    if (n % 10 === 0 || (tens > 10 && tens < 20)) return many;
+    return n % 10 === 1 ? one : few;
+  };
+})(typeof globalThis !== "undefined" ? globalThis : this);

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kas užgesino eglutę? Kalėdinis KTU JKM žaidimas</title>
+<meta name="description" content="Rask klaidą kode ir uždek eglutę. Trumpas kalėdinis žaidimas iš KTU Jaunųjų kompiuterininkų mokyklos.">
+<meta name="theme-color" content="#081427">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="lt_LT">
+<meta property="og:site_name" content="KTU Jaunųjų kompiuterininkų mokykla">
+<meta property="og:title" content="Kas užgesino eglutę?">
+<meta property="og:description" content="Rask klaidą kode ir uždek eglutę. Trumpas kalėdinis KTU JKM žaidimas.">
+<!-- Perkėlus puslapį kitur, pakeisk šiuos du adresus. Žr. README.md -->
+<meta property="og:url" content="https://gytisc.github.io/kas-uzgesino-eglute/">
+<meta property="og:image" content="https://gytisc.github.io/kas-uzgesino-eglute/assets/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pusiau užgesusi eglutė, robotas ir klausimas „Kas užgesino eglutę?“">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<noscript><p class="noscript">Žaidimui reikia JavaScript. Gražių Kalėdų! KTU Jaunųjų kompiuterininkų mokykla</p></noscript>
+
+<div id="app" data-screen="start" hidden>
+  <header class="bar">
+    <span class="logo" id="logo"></span>
+    <span class="progress" id="progress"></span>
+    <button type="button" class="icon-btn" id="sound" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5Z"/><path class="wave" d="M15.6 9a4.2 4.2 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <div class="tree" id="tree"></div>
+
+    <section class="screen start" id="start" aria-labelledby="title">
+      <h1 id="title" tabindex="-1"></h1>
+      <div class="start-snow">
+        <div class="friends" aria-hidden="true"><span id="startBitas"></span><span id="startRobot"></span></div>
+        <p id="story"></p>
+        <div class="start-btns">
+          <button type="button" class="btn primary" id="play"></button>
+          <button type="button" class="btn" id="onlyGreeting"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen game" id="game" aria-labelledby="levelTitle" hidden>
+      <h1 class="sr" id="levelTitle"></h1>
+      <div class="field" id="field"></div>
+      <div class="side">
+        <div class="talk">
+          <span class="bitas" id="bitas"></span>
+          <p class="say" id="say" role="status"></p>
+        </div>
+        <div class="program" id="program" role="group">
+          <div class="tabs">
+            <button type="button" id="tabBlocks" aria-pressed="true"></button>
+            <button type="button" id="tabPython" aria-pressed="false"></button>
+          </div>
+          <div class="code" id="code"></div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn quiet" id="hint" hidden></button>
+          <button type="button" class="btn quiet" id="skip" hidden></button>
+          <button type="button" class="btn primary" id="run"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen final" id="final" aria-labelledby="headline" hidden>
+      <div class="greet" id="greet" tabindex="-1">
+        <p id="greet1"></p>
+        <p id="greet2"></p>
+        <h1 id="headline"></h1>
+        <p class="from" id="greetFrom"></p>
+        <button type="button" class="btn primary" id="toDesk"></button>
+      </div>
+      <div class="desk">
+        <section class="flake" aria-labelledby="flakeTitle">
+          <h2 id="flakeTitle" tabindex="-1"></h2>
+          <canvas id="flake" width="560" height="560" role="img"></canvas>
+          <div class="controls">
+            <div class="ctl">
+              <label for="rays" id="raysLabel"></label><output id="raysOut" for="rays"></output>
+              <input type="range" id="rays" min="5" max="12" step="1">
+            </div>
+            <div class="ctl">
+              <label for="branch" id="branchLabel"></label><output id="branchOut" for="branch"></output>
+              <input type="range" id="branch" min="1" max="5" step="1">
+            </div>
+            <fieldset class="ctl">
+              <legend><span id="colorLabel"></span></legend><output id="colorOut"></output>
+              <div class="swatches" id="swatches"></div>
+            </fieldset>
+          </div>
+          <div class="flake-code">
+            <div class="loop mini" id="flakeCode"></div>
+            <p id="formula"></p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="cardTitle">
+          <h2 id="cardTitle"></h2>
+          <img id="cardImg" width="1080" height="1350" alt="">
+          <div class="card-side">
+            <label for="name" id="nameLabel"></label>
+            <input type="text" id="name" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="nameNote">
+            <p class="note" id="nameNote"></p>
+            <div class="card-btns">
+              <button type="button" class="btn primary" id="save"></button>
+              <button type="button" class="btn" id="share"></button>
+            </div>
+            <p class="note" id="shareSay" role="status"></p>
+            <input type="text" id="shareUrl" readonly hidden>
+            <p class="ends"><a id="more" target="_blank" rel="noopener"></a><button type="button" class="link" id="again"></button></p>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <div class="flurry" id="flurry" aria-hidden="true"></div>
+</div>
+
+<script src="js/texts.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/art.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/card.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

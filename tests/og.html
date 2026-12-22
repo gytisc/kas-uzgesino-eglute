@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="lt">
+<meta charset="utf-8">
+<title>Nuorodos peržiūros paveikslėlis</title>
+<link rel="icon" href="../assets/favicon.svg">
+<style>body{margin:24px;font:16px system-ui}canvas{display:block;max-width:100%}</style>
+<p>1200 × 630. Paspausk dešiniuoju, išsaugok kaip <b>assets/og.jpg</b>. Arba paleisk <code>python3 tests/make_og.py</code>.</p>
+<canvas id="og" width="1200" height="630"></canvas>
+<script src="../js/texts.js"></script>
+<script src="../js/engine.js"></script>
+<script src="../js/art.js"></script>
+<script src="../js/card.js"></script>
+<script>
+  /* Uždegtos tik trys apatinės šviesos: likusias uždega žaidėjas. */
+  window.ready = (async function () {
+    var E = Eglute, ctx = document.getElementById("og").getContext("2d");
+    E.drawNight(ctx, 1200, 630, [470, 90, 1120, 500]);
+    ctx.fillStyle = "#EAF2FA";
+    ctx.beginPath();
+    ctx.moveTo(0, 580);
+    ctx.quadraticCurveTo(420, 520, 1200, 572);
+    ctx.lineTo(1200, 630);
+    ctx.lineTo(0, 630);
+    ctx.fill();
+    E.drawTree(ctx, 70, 14, 2.12, [1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    ctx.fillStyle = "#F4FAFF";
+    ctx.font = "800 92px " + E.font;
+    ctx.fillText("Kas užgesino", 500, 190);
+    ctx.fillText("eglutę?", 500, 286);
+    ctx.font = "500 36px " + E.font;
+    ctx.fillStyle = "#C9DDF0";
+    ctx.fillText("Rask klaidą kode ir uždek šviesas.", 504, 350);
+    if (E.config.logo) {
+      var logo = new Image();
+      logo.src = "../" + E.config.logo;
+      await logo.decode();
+      var lw = 266, lh = lw * logo.naturalHeight / logo.naturalWidth;
+      ctx.fillStyle = "#EAF2FA";
+      ctx.beginPath();
+      ctx.roundRect(504, 386, lw + 32, lh + 26, 16);
+      ctx.fill();
+      ctx.drawImage(logo, 520, 399, lw, lh);
+    } else {
+      ctx.font = "800 32px " + E.font;
+      ctx.fillStyle = "#F4C43F";
+      ctx.fillText(E.config.logoText, 504, 404);
+    }
+    var bitas = await E.svgImage(E.bitasSvg("oops")), robot = await E.svgImage(E.robotIcon);
+    ctx.drawImage(bitas, 820, 402, 158, 163);
+    ctx.drawImage(robot, 1000, 430, 134, 138);
+    return true;
+  })();
+</script>
+</html>
